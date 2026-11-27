@@ -1,0 +1,52 @@
+name: Filtered ANN demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install the project
+        run: python -m pip install .
+      - name: Run the synthetic benchmark
+        run: |
+          python -m filtered_ann synthetic --output data/demo.npz --vectors 10000 --queries 20
+          python -m filtered_ann benchmark --data data/demo.npz --output results/demo \
+            --nlist 16 --nprobe 4 --repetitions 1 --queries-per-case 2
+      - name: Show recall and latency
+        run: |
+          python - <<'PY'
+          import csv
+          import os
+          from pathlib import Path
+
+          with Path('results/demo/summary.csv').open() as results:
+              overall = [row for row in csv.DictReader(results) if not row['target_selectivity']]
+
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as summary:
+              print('## Filtered ANN demo', file=summary)
+              print('', file=summary)
+              print('| Method | Recall@10 | Median latency (ms) | p95 latency (ms) |', file=summary)
+              print('| --- | ---: | ---: | ---: |', file=summary)
+              for row in overall:
+                  recall = float(row['mean_filtered_recall'])
+                  median = float(row['p50_latency_ms'])
+                  tail = float(row['p95_latency_ms'])
+                  print(f"| {row['method']} | {recall:.3f} | {median:.3f} | {tail:.3f} |", file=summary)
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: filtered-ann-demo-results
+          path: results/demo/
+          if-no-files-found: error

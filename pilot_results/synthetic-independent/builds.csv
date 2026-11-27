@@ -1,0 +1,3 @@
+dataset,nlist,build_ms,statistics_build_ms,vector_bytes,metadata_bytes,ivf_structure_bytes,statistics_bytes,retained_bytes
+synthetic-independent,32,21.632651,3.401604999965002,3840000,360000,484616,11044,4695660
+synthetic-independent,64,54.689397,3.4634880000226076,3840000,360000,489224,21064,4710288

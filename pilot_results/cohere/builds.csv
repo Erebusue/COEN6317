@@ -1,0 +1,3 @@
+dataset,nlist,build_ms,statistics_build_ms,vector_bytes,metadata_bytes,ivf_structure_bytes,statistics_bytes,retained_bytes
+Cohere Wikipedia multilingual,32,311.053932,1.5619590000142125,40960000,200000,291592,10128,41461720
+Cohere Wikipedia multilingual,64,431.04623,1.4799560000255951,40960000,200000,423176,18884,41602060

@@ -1,0 +1,3 @@
+dataset,nlist,build_ms,statistics_build_ms,vector_bytes,metadata_bytes,ivf_structure_bytes,statistics_bytes,retained_bytes
+GloVe-50,32,24.735271,2.035460999991301,2000000,200000,166920,25368,2392288
+GloVe-50,64,33.688296,1.7241030000150204,2000000,200000,173832,45948,2419780

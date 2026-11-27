@@ -1,0 +1,102 @@
+[
+  {
+    "dataset": "Cohere Wikipedia multilingual",
+    "nlist": 32,
+    "nprobe": 4,
+    "validation_cases": 240,
+    "calibration_cases": 240,
+    "global_adaptive": {
+      "global_threshold": 0.4990581632653061,
+      "local_threshold": 0.0,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.9879166666666667,
+      "validation_mean_latency_ns": 487210.67083333334,
+      "validation_post_fraction": 0.08333333333333333,
+      "target_recall": 0.9
+    },
+    "local_adaptive": {
+      "global_threshold": 0.1025408163265306,
+      "local_threshold": 0.0005805770584095708,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.9008333333333333,
+      "validation_mean_latency_ns": 472695.025,
+      "validation_post_fraction": 0.2708333333333333,
+      "target_recall": 0.9
+    }
+  },
+  {
+    "dataset": "Cohere Wikipedia multilingual",
+    "nlist": 32,
+    "nprobe": 16,
+    "validation_cases": 240,
+    "calibration_cases": 240,
+    "global_adaptive": {
+      "global_threshold": 0.4990581632653061,
+      "local_threshold": 0.0,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.9920833333333333,
+      "validation_mean_latency_ns": 638841.0166666667,
+      "validation_post_fraction": 0.08333333333333333,
+      "target_recall": 0.9
+    },
+    "local_adaptive": {
+      "global_threshold": 0.12459873765306123,
+      "local_threshold": 0.0,
+      "minimum_expected_matches": 20.0,
+      "validation_recall": 0.9016666666666667,
+      "validation_mean_latency_ns": 733428.0375,
+      "validation_post_fraction": 0.24583333333333332,
+      "target_recall": 0.9
+    }
+  },
+  {
+    "dataset": "Cohere Wikipedia multilingual",
+    "nlist": 64,
+    "nprobe": 4,
+    "validation_cases": 240,
+    "calibration_cases": 240,
+    "global_adaptive": {
+      "global_threshold": 0.4990581632653061,
+      "local_threshold": 0.0,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.9841666666666666,
+      "validation_mean_latency_ns": 435699.8875,
+      "validation_post_fraction": 0.08333333333333333,
+      "target_recall": 0.9
+    },
+    "local_adaptive": {
+      "global_threshold": 0.0943208181632653,
+      "local_threshold": 0.004769340644708331,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.9016666666666666,
+      "validation_mean_latency_ns": 398037.25833333336,
+      "validation_post_fraction": 0.31666666666666665,
+      "target_recall": 0.9
+    }
+  },
+  {
+    "dataset": "Cohere Wikipedia multilingual",
+    "nlist": 64,
+    "nprobe": 16,
+    "validation_cases": 240,
+    "calibration_cases": 240,
+    "global_adaptive": {
+      "global_threshold": 0.4990581632653061,
+      "local_threshold": 0.0,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.9916666666666667,
+      "validation_mean_latency_ns": 541811.2458333333,
+      "validation_post_fraction": 0.08333333333333333,
+      "target_recall": 0.9
+    },
+    "local_adaptive": {
+      "global_threshold": 0.12459873765306123,
+      "local_threshold": 0.00032533280482159257,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.90625,
+      "validation_mean_latency_ns": 534332.6166666667,
+      "validation_post_fraction": 0.24166666666666667,
+      "target_recall": 0.9
+    }
+  }
+]

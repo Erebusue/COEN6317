@@ -1,0 +1,102 @@
+[
+  {
+    "dataset": "synthetic-correlated",
+    "nlist": 32,
+    "nprobe": 4,
+    "validation_cases": 300,
+    "calibration_cases": 300,
+    "global_adaptive": {
+      "global_threshold": 0.49996663580500295,
+      "local_threshold": 0.0,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.936,
+      "validation_mean_latency_ns": 210695.32666666666,
+      "validation_post_fraction": 0.13333333333333333,
+      "target_recall": 0.9
+    },
+    "local_adaptive": {
+      "global_threshold": 0.09997329489307877,
+      "local_threshold": 0.28581022347069,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.9139999999999999,
+      "validation_mean_latency_ns": 239602.41,
+      "validation_post_fraction": 0.17333333333333334,
+      "target_recall": 0.9
+    }
+  },
+  {
+    "dataset": "synthetic-correlated",
+    "nlist": 32,
+    "nprobe": 16,
+    "validation_cases": 300,
+    "calibration_cases": 300,
+    "global_adaptive": {
+      "global_threshold": 0.49996663580500295,
+      "local_threshold": 0.0,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.936,
+      "validation_mean_latency_ns": 277033.4733333333,
+      "validation_post_fraction": 0.13333333333333333,
+      "target_recall": 0.9
+    },
+    "local_adaptive": {
+      "global_threshold": 0.0,
+      "local_threshold": 0.4720233646669171,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.9193333333333333,
+      "validation_mean_latency_ns": 343677.74,
+      "validation_post_fraction": 0.14333333333333334,
+      "target_recall": 0.9
+    }
+  },
+  {
+    "dataset": "synthetic-correlated",
+    "nlist": 64,
+    "nprobe": 4,
+    "validation_cases": 300,
+    "calibration_cases": 300,
+    "global_adaptive": {
+      "global_threshold": 0.49996663580500295,
+      "local_threshold": 0.0,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.936,
+      "validation_mean_latency_ns": 159840.89,
+      "validation_post_fraction": 0.13333333333333333,
+      "target_recall": 0.9
+    },
+    "local_adaptive": {
+      "global_threshold": 0.0,
+      "local_threshold": 0.2697768762677485,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.9006666666666666,
+      "validation_mean_latency_ns": 195078.07,
+      "validation_post_fraction": 0.19333333333333333,
+      "target_recall": 0.9
+    }
+  },
+  {
+    "dataset": "synthetic-correlated",
+    "nlist": 64,
+    "nprobe": 16,
+    "validation_cases": 300,
+    "calibration_cases": 300,
+    "global_adaptive": {
+      "global_threshold": 0.49996663580500295,
+      "local_threshold": 0.0,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.936,
+      "validation_mean_latency_ns": 202435.19666666666,
+      "validation_post_fraction": 0.13333333333333333,
+      "target_recall": 0.9
+    },
+    "local_adaptive": {
+      "global_threshold": 0.0,
+      "local_threshold": 0.39603629941051194,
+      "minimum_expected_matches": 0.0,
+      "validation_recall": 0.9106666666666666,
+      "validation_mean_latency_ns": 257937.04,
+      "validation_post_fraction": 0.18,
+      "target_recall": 0.9
+    }
+  }
+]
