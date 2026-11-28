@@ -2,29 +2,24 @@
 
 This project implements the COEN6317 proposal, *Attribute Distribution-Aware Adaptive Execution for Filtered ANN Search*. It tests whether selectivity in the lists nearest to a query can improve the choice between exact pre-filtering and approximate IVF post-filtering.
 
-## Get started
-
-Once this workflow is on your GitHub repository’s default branch, open **Actions → Filtered ANN demo → Run workflow**. When the run finishes, open its summary to see recall and latency for all four methods. Download `filtered-ann-demo-results` for the CSV and JSON files. The demo uses synthetic data.
-
-### Run locally
+## Run the three-dataset pilot
 
 Use Python 3.10 or newer on a platform with a Faiss CPU wheel.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
-
-filtered-ann synthetic --output data/correlated.npz --vectors 30000 --queries 200
-filtered-ann benchmark --data data/correlated.npz --output results/correlated \
-  --nlist 32 64 --nprobe 4 16 --queries-per-case 20
-```
-
-For the complete public-data pilot, install the data preparation dependencies and run the script from the project directory. Use a fresh directory to prepare the datasets again. The script reuses prepared NPZ files in an existing directory and reruns the measurements. It uses `curl` to fetch the YouTube-8M shards.
-
-```bash
 python -m pip install -e '.[public-data]'
 bash scripts/reproduce_pilot.sh
+```
+
+The pilot uses YFCC10M, YouTube-8M, and LAION-400M. The script reuses prepared NPZ files in `pilot/data/` and writes measurements to `pilot/results/`. Pass a different directory to prepare a fresh set of inputs and results. Preparing YouTube-8M shards requires `curl`.
+
+You can try a quick benchmark on the prepared YFCC subset.
+
+```bash
+filtered-ann benchmark --data pilot/data/yfcc.npz --output results/yfcc-quick \
+  --nlist 16 --nprobe 4 --queries-per-case 2 --repetitions 1
 ```
 
 ## Implementation
@@ -42,16 +37,18 @@ bash scripts/reproduce_pilot.sh
 | `global_adaptive` | Route between the two paths using the global estimate |
 | `local_adaptive` | Route using the global and query-local estimates |
 
-For an individual query, load a prepared dataset and construct a predicate for its metadata. This example uses the synthetic dataset from the quick start.
+For an individual query, load the prepared YFCC dataset and choose its most frequent image tag as a predicate.
 
 ```python
-from filtered_ann.attributes import Equality, Range
+from filtered_ann.attributes import Equality
 from filtered_ann.datasets import load_dataset
 from filtered_ann.index import IVFIndex
 
-sample = load_dataset("data/correlated.npz")
+sample = load_dataset("pilot/data/yfcc.npz")
 index = IVFIndex(sample.vectors, sample.attributes, nlist=32, metric=sample.metric)
-predicate = (Equality("category", 0), Range("score", low=0.1, high=0.3))
+tags = sample.attributes.multilabel["tag"]
+tag = tags.labels[tags.counts.argmax()].item()
+predicate = (Equality("tag", tag),)
 answer = index.post_filter(sample.queries[0], predicate, k=10, nprobe=4)
 print(answer.ids, answer.distances)
 ```
@@ -65,12 +62,8 @@ print(answer.ids, answer.distances)
 | YFCC10M | 30,000 | 200 | 192 | BigANN sparse tag memberships |
 | YouTube-8M | 15,000 | 200 | 1,152 | Video labels, audio embedding norm, label count |
 | LAION-400M | 30,000 | 200 | 512 | Native image metadata including license and CLIP similarity |
-| GloVe-50 | 10,000 | 140 | 50 | Word length, word initial, source vocabulary rank |
-| Cohere Wikipedia multilingual | 10,000 | 140 | 1,024 | Language and chunk length |
 
-YFCC uses official BigANN query vectors, with predicates generated from the subset's base metadata. The other public datasets use seeded disjoint base and query samples from aligned source rows. GloVe and Cohere were added because the course brief lists five required families in its dataset section and three in its final-report section. The synthetic controls preserve the vectors and joint metadata distribution and shuffle metadata rows to break the link with vector clusters. They do not count toward the five public families.
-
-The pilot uses small source prefixes or selected shards. Each export's `metadata.json` records its source and sampling procedure. GloVe's attributes are derived from vocabulary entries, and Cohere pools selected languages. Workload prevalence and performance can change with the sample composition, dataset size, and hardware.
+YFCC uses official BigANN query vectors and generates predicates from its base tags. YouTube-8M and LAION use seeded disjoint base and query samples from aligned source rows. Each export's `metadata.json` records the sampled prefix or shards and the preparation procedure. Workload prevalence and performance can change with sample composition, dataset size, and hardware.
 
 For custom data, create an `.npz` with dense `vectors` and `queries` matrices of the same dimensionality. Use `cat__FIELD` for scalar categories, `num__FIELD` for numeric metadata, and `tags__FIELD__indptr` and `tags__FIELD__indices` for sparse nonnegative integer labels. All metadata aligns with the base rows. Optional scalar keys are `name`, `metric` (`l2` or `cosine`), and `provenance` (a JSON object encoded as a string). See `Dataset` and `save_dataset` in `filtered_ann/datasets.py` for the Python API.
 
@@ -88,3 +81,7 @@ The benchmark targets 50%, 10%, 1%, 0.1%, and 0.01% global selectivity using fea
 | `metadata.json` | Dataset provenance, split counts, configuration, software versions, and workload coverage |
 
 Index memory reports retained array storage and sparse buffers. Python object overhead, transient memory, and process RSS are outside that measure. Latency includes planning and retrieval, while evaluation and CSV generation take place outside the timed query. See `PILOT.md` for the measured results from the included run.
+
+## Development smoke test
+
+The synthetic demo checks the four benchmark methods without a dataset download. On GitHub, open **Actions → Filtered ANN demo → Run workflow** and inspect the summary or download the `filtered-ann-demo-results` artifact. The pilot and the results analysis use the three real datasets above.

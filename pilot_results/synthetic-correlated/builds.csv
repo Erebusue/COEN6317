@@ -1,3 +1,0 @@
-dataset,nlist,build_ms,statistics_build_ms,vector_bytes,metadata_bytes,ivf_structure_bytes,statistics_bytes,retained_bytes
-synthetic-correlated,32,21.114501,4.68952200003514,3840000,360000,484616,9844,4694460
-synthetic-correlated,64,60.919041,4.871745999992072,3840000,360000,489224,18664,4707888

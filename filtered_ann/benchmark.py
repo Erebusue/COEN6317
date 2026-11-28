@@ -294,11 +294,24 @@ def _calibrate_query(
     if not np.array_equal(post.ids, post_with_probes.ids):
         raise RuntimeError(f"query {case.query_index} precomputed probes changed IVF results")
     return CalibrationMeasurement(
-        dataset_name, index.nlist, nprobe, case.query_index, case.kind, _predicate_json(case),
-        case.target_selectivity, case.actual_selectivity, global_estimate, local_estimate,
-        expected_matches, int(np.median(global_times)), int(np.median(probe_times)),
-        int(np.median(local_times)), int(np.median(pre_times)), int(np.median(post_times)),
-        int(np.median(scan_times)), _recall(pre, post),
+        dataset=dataset_name,
+        nlist=index.nlist,
+        nprobe=nprobe,
+        query_index=case.query_index,
+        predicate_kind=case.kind,
+        predicate=_predicate_json(case),
+        target_selectivity=case.target_selectivity,
+        actual_global_selectivity=case.actual_selectivity,
+        estimated_global_selectivity=global_estimate,
+        estimated_local_selectivity=local_estimate,
+        expected_local_matches=expected_matches,
+        global_estimate_ns=int(np.median(global_times)),
+        probe_ns=int(np.median(probe_times)),
+        local_estimate_ns=int(np.median(local_times)),
+        pre_exact_ns=int(np.median(pre_times)),
+        ivf_post_ns=int(np.median(post_times)),
+        post_scan_ns=int(np.median(scan_times)),
+        post_recall=_recall(pre, post),
     )
 
 
@@ -376,12 +389,30 @@ def _evaluate_query(
             timed = methods[method]
             _validate(index, case, timed.result, config.k)
             rows.append(QueryTrial(
-                dataset_name, index.nlist, nprobe, case.query_index, case.kind, predicate_json,
-                case.target_selectivity, case.actual_selectivity, global_estimate, local_actual,
-                local_estimate, expected_matches, int(probed_rows.size), local_matches,
-                method, timed.path, repetition, timed.latency_ns / 1e6, timed.planning_ns / 1e6,
-                timed.result.distance_evaluations, timed.centroid_evaluations,
-                timed.result.ids.size, truth.ids.size, _recall(truth, timed.result),
+                dataset=dataset_name,
+                nlist=index.nlist,
+                nprobe=nprobe,
+                query_index=case.query_index,
+                predicate_kind=case.kind,
+                predicate=predicate_json,
+                target_selectivity=case.target_selectivity,
+                actual_global_selectivity=case.actual_selectivity,
+                estimated_global_selectivity=global_estimate,
+                actual_local_selectivity=local_actual,
+                estimated_local_selectivity=local_estimate,
+                expected_local_matches=expected_matches,
+                probed_vectors=int(probed_rows.size),
+                local_matches=local_matches,
+                method=method,
+                chosen_path=timed.path,
+                repetition=repetition,
+                latency_ms=timed.latency_ns / 1e6,
+                planning_ms=timed.planning_ns / 1e6,
+                distance_evaluations=timed.result.distance_evaluations,
+                centroid_evaluations=timed.centroid_evaluations,
+                returned=timed.result.ids.size,
+                ground_truth_size=truth.ids.size,
+                filtered_recall=_recall(truth, timed.result),
             ))
     return rows
 
@@ -396,10 +427,16 @@ def _summarize(trials: list[QueryTrial]) -> list[Summary]:
 
     summary = []
     for group, rows in grouped.items():
+        dataset, nlist, nprobe, method, predicate_kind, target_selectivity = group
         recalls = [row.filtered_recall for row in rows if row.filtered_recall is not None]
         latencies = [row.latency_ms for row in rows]
         summary.append(Summary(
-            *group,
+            dataset=dataset,
+            nlist=nlist,
+            nprobe=nprobe,
+            method=method,
+            predicate_kind=predicate_kind,
+            target_selectivity=target_selectivity,
             queries=len({(row.query_index, row.predicate) for row in rows}),
             trials=len(rows),
             empty_ground_truth_trials=len(rows) - len(recalls),
@@ -451,9 +488,15 @@ def run_benchmark(dataset: Dataset, config: BenchmarkConfig) -> BenchmarkResult:
         )
         build_ms = (perf_counter_ns() - started) / 1e6
         builds.append(IndexBuild(
-            dataset.name, nlist, build_ms, index.stats_build_seconds * 1000,
-            index.vector_bytes, index.attributes.memory_bytes, index.structure_bytes,
-            index.stats.memory_bytes, index.memory_bytes,
+            dataset=dataset.name,
+            nlist=nlist,
+            build_ms=build_ms,
+            statistics_build_ms=index.stats_build_seconds * 1000,
+            vector_bytes=index.vector_bytes,
+            metadata_bytes=index.attributes.memory_bytes,
+            ivf_structure_bytes=index.structure_bytes,
+            statistics_bytes=index.stats.memory_bytes,
+            retained_bytes=index.memory_bytes,
         ))
         for nprobe in config.nprobes:
             if nprobe > nlist:
@@ -513,4 +556,11 @@ def run_benchmark(dataset: Dataset, config: BenchmarkConfig) -> BenchmarkResult:
             key: os.environ.get(key) for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
         },
     }
-    return BenchmarkResult(queries, _summarize(queries), builds, calibration, policies, metadata)
+    return BenchmarkResult(
+        queries=queries,
+        summary=_summarize(queries),
+        builds=builds,
+        calibration=calibration,
+        policies=policies,
+        metadata=metadata,
+    )

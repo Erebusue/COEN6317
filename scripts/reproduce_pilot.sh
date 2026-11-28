@@ -13,13 +13,6 @@ data_dir="$run_dir/data"
 result_dir="$run_dir/results"
 mkdir -p "$data_dir"
 
-for distribution in correlated independent; do
-  data="$data_dir/synthetic-$distribution.npz"
-  if [[ ! -f $data ]]; then
-    python -m filtered_ann synthetic --distribution "$distribution" \
-      --vectors 30000 --queries 200 --output "$data"
-  fi
-done
 for source in yfcc laion; do
   data="$data_dir/$source.npz"
   if [[ ! -f $data ]]; then
@@ -43,14 +36,7 @@ if [[ ! -f $data_dir/youtube8m.npz ]]; then
     --output "$data_dir/youtube8m.npz" --limit 15000 --queries 200 --seed 42
 fi
 
-for source in glove cohere; do
-  data="$data_dir/$source.npz"
-  if [[ ! -f $data ]]; then
-    python scripts/prepare_extra.py "$source" --vectors 10000 --queries 140 --output "$data"
-  fi
-done
-
-for dataset in synthetic-correlated synthetic-independent yfcc youtube8m laion glove cohere; do
+for dataset in yfcc youtube8m laion; do
   python -m filtered_ann benchmark --data "$data_dir/$dataset.npz" \
     --output "$result_dir/$dataset" --nlist 32 64 --nprobe 4 16 \
     --repetitions 3 --queries-per-case 20 --threads 1 --seed 42

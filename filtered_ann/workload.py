@@ -80,38 +80,58 @@ class _Values:
 
         # For a fixed lower endpoint, the closest count lies on one side or
         # the other of the target in cumulative-count order. Include ties whole.
-        start = np.arange(self.values.size)
-        end_upper = np.searchsorted(self.prefix, self.prefix[:-1] + target_count)
-        starts = np.repeat(start, 2)
-        ends = np.column_stack((end_upper - 1, end_upper)).ravel()
-        ends = np.clip(ends, starts + 1, self.values.size)
-        counts = self.prefix[ends] - self.prefix[starts]
-        endpoints = self.values
-        lows, highs = starts, ends - 1
+        ends_at_target = np.searchsorted(self.prefix, self.prefix[:-1] + target_count)
+        low_indices = np.repeat(np.arange(self.values.size), 2)
+        end_exclusive = np.column_stack((ends_at_target - 1, ends_at_target)).ravel()
+        end_exclusive = np.clip(end_exclusive, low_indices + 1, self.values.size)
+        high_indices = end_exclusive - 1
+        counts = self.prefix[end_exclusive] - self.prefix[low_indices]
+
+        endpoint_values = self.values
         if compound is not None:
-            # Expand an interval by one global value when it includes only
-            # rows from the selected label and the adjacent value has no label match.
             global_values, label_count = compound
-            endpoints = global_values.values
-            positions = np.searchsorted(endpoints, self.values)
-            global_lows, global_highs = positions[lows], positions[highs]
-            global_counts = global_values.prefix[global_highs + 1] - global_values.prefix[global_lows]
-            needs_expansion = counts == global_counts
-            left_limits = np.r_[0, positions[:-1] + 1][lows]
-            right_limits = np.r_[positions[1:], endpoints.size][highs] - 1
-            expand_left = needs_expansion & (global_lows > left_limits)
-            expand_right = needs_expansion & ~expand_left & (global_highs < right_limits)
-            effective = (counts < label_count) & (~needs_expansion | expand_left | expand_right)
-            lows = (global_lows - expand_left)[effective]
-            highs = (global_highs + expand_right)[effective]
-            counts = counts[effective]
+            endpoint_values = global_values.values
+            low_indices, high_indices, counts = self._compound_windows(
+                global_values, label_count, low_indices, high_indices, counts,
+            )
 
         options = []
         for position in _representatives(counts, target_count):
-            low = endpoints[lows[position]].item()
-            high = endpoints[highs[position]].item()
+            low = endpoint_values[low_indices[position]].item()
+            high = endpoint_values[high_indices[position]].item()
             options.append(_Filter((Range(self.field, low, high),), int(counts[position])))
         return list(dict.fromkeys(options))
+
+    def _compound_windows(
+        self,
+        global_values: _Values,
+        label_count: int,
+        low_indices: np.ndarray,
+        high_indices: np.ndarray,
+        counts: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Keep ranges for which both the label and the range affect the result."""
+        global_positions = np.searchsorted(global_values.values, self.values)
+        global_low_indices = global_positions[low_indices]
+        global_high_indices = global_positions[high_indices]
+        global_counts = (
+            global_values.prefix[global_high_indices + 1]
+            - global_values.prefix[global_low_indices]
+        )
+
+        # If the interval contains only labeled rows, extend it to an adjacent
+        # value without the label. Prefer the left endpoint when both sides work.
+        needs_expansion = counts == global_counts
+        previous_label_positions = np.r_[-1, global_positions[:-1]][low_indices]
+        next_label_positions = np.r_[global_positions[1:], global_values.values.size][high_indices]
+        expand_left = needs_expansion & (global_low_indices - 1 > previous_label_positions)
+        expand_right = needs_expansion & ~expand_left & (global_high_indices + 1 < next_label_positions)
+        effective = (counts < label_count) & (~needs_expansion | expand_left | expand_right)
+        return (
+            (global_low_indices - expand_left)[effective],
+            (global_high_indices + expand_right)[effective],
+            counts[effective],
+        )
 
 
 def _representatives(counts: np.ndarray, target_count: float) -> np.ndarray:
