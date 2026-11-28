@@ -1,0 +1,12 @@
+# Versions used for the recorded study and rendering its figures.
+# The recorded interpreter is Python 3.14.4.
+numpy==2.5.5
+scipy==1.18.1
+faiss-cpu==1.16.0
+threadpoolctl==3.8.0
+pyarrow==23.0.1
+tfrecord==1.14.7
+protobuf==7.36.2
+crc32c==2.9.post0
+packaging==26.4
+matplotlib==3.11.2

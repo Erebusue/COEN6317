@@ -1,0 +1,244 @@
+{
+  "dataset": "YFCC10M",
+  "metric": "l2",
+  "provenance": {
+    "base_rows": [
+      0,
+      100000
+    ],
+    "family": "YFCC",
+    "metadata_url": "https://dl.fbaipublicfiles.com/billion-scale-ann-benchmarks/yfcc100M/base.metadata.10M.spmat",
+    "predicate_source": "Base CSR tag membership. Workload predicates are generated from base tags.",
+    "publication": "https://github.com/harsha-simhadri/big-ann-benchmarks/blob/main/neurips23/README.md",
+    "queries_url": "https://dl.fbaipublicfiles.com/billion-scale-ann-benchmarks/yfcc100M/query.public.100K.u8bin",
+    "query_rows": [
+      0,
+      200
+    ],
+    "vectors_url": "https://dl.fbaipublicfiles.com/billion-scale-ann-benchmarks/yfcc100M/base.10M.u8bin"
+  },
+  "vectors": 100000,
+  "dimension": 192,
+  "available_query_vectors": 200,
+  "validation_query_vectors": 63,
+  "test_query_vectors": 67,
+  "validation_cases": 100,
+  "test_cases": 100,
+  "configuration": {
+    "nlists": [
+      32,
+      64
+    ],
+    "nprobes": [
+      4,
+      16
+    ],
+    "k": 10,
+    "overfetch": 10,
+    "target_recall": 0.9,
+    "histogram_bins": 32,
+    "seed": 42,
+    "train_size": null,
+    "repetitions": 3,
+    "validation_fraction": 0.5,
+    "selectivity_targets": [
+      0.5,
+      0.1,
+      0.01,
+      0.001,
+      0.0001
+    ],
+    "queries_per_case": 20
+  },
+  "strata": [
+    {
+      "kind": "categorical",
+      "target_selectivity": 0.5,
+      "nearest_selectivity": 0.33924,
+      "min_selectivity": 0.33924,
+      "max_selectivity": 0.33924,
+      "predicate_count": 1,
+      "validation_queries": 20,
+      "test_queries": 20
+    },
+    {
+      "kind": "range",
+      "target_selectivity": 0.5,
+      "nearest_selectivity": null,
+      "min_selectivity": null,
+      "max_selectivity": null,
+      "predicate_count": 0,
+      "validation_queries": 0,
+      "test_queries": 0
+    },
+    {
+      "kind": "compound",
+      "target_selectivity": 0.5,
+      "nearest_selectivity": null,
+      "min_selectivity": null,
+      "max_selectivity": null,
+      "predicate_count": 0,
+      "validation_queries": 0,
+      "test_queries": 0
+    },
+    {
+      "kind": "categorical",
+      "target_selectivity": 0.1,
+      "nearest_selectivity": 0.0969,
+      "min_selectivity": 0.0969,
+      "max_selectivity": 0.0969,
+      "predicate_count": 1,
+      "validation_queries": 20,
+      "test_queries": 20
+    },
+    {
+      "kind": "range",
+      "target_selectivity": 0.1,
+      "nearest_selectivity": null,
+      "min_selectivity": null,
+      "max_selectivity": null,
+      "predicate_count": 0,
+      "validation_queries": 0,
+      "test_queries": 0
+    },
+    {
+      "kind": "compound",
+      "target_selectivity": 0.1,
+      "nearest_selectivity": null,
+      "min_selectivity": null,
+      "max_selectivity": null,
+      "predicate_count": 0,
+      "validation_queries": 0,
+      "test_queries": 0
+    },
+    {
+      "kind": "categorical",
+      "target_selectivity": 0.01,
+      "nearest_selectivity": 0.01004,
+      "min_selectivity": 0.01004,
+      "max_selectivity": 0.01004,
+      "predicate_count": 1,
+      "validation_queries": 20,
+      "test_queries": 20
+    },
+    {
+      "kind": "range",
+      "target_selectivity": 0.01,
+      "nearest_selectivity": null,
+      "min_selectivity": null,
+      "max_selectivity": null,
+      "predicate_count": 0,
+      "validation_queries": 0,
+      "test_queries": 0
+    },
+    {
+      "kind": "compound",
+      "target_selectivity": 0.01,
+      "nearest_selectivity": null,
+      "min_selectivity": null,
+      "max_selectivity": null,
+      "predicate_count": 0,
+      "validation_queries": 0,
+      "test_queries": 0
+    },
+    {
+      "kind": "categorical",
+      "target_selectivity": 0.001,
+      "nearest_selectivity": 0.001,
+      "min_selectivity": 0.001,
+      "max_selectivity": 0.001,
+      "predicate_count": 12,
+      "validation_queries": 20,
+      "test_queries": 20
+    },
+    {
+      "kind": "range",
+      "target_selectivity": 0.001,
+      "nearest_selectivity": null,
+      "min_selectivity": null,
+      "max_selectivity": null,
+      "predicate_count": 0,
+      "validation_queries": 0,
+      "test_queries": 0
+    },
+    {
+      "kind": "compound",
+      "target_selectivity": 0.001,
+      "nearest_selectivity": null,
+      "min_selectivity": null,
+      "max_selectivity": null,
+      "predicate_count": 0,
+      "validation_queries": 0,
+      "test_queries": 0
+    },
+    {
+      "kind": "categorical",
+      "target_selectivity": 0.0001,
+      "nearest_selectivity": 0.0001,
+      "min_selectivity": 0.0001,
+      "max_selectivity": 0.0001,
+      "predicate_count": 16,
+      "validation_queries": 20,
+      "test_queries": 20
+    },
+    {
+      "kind": "range",
+      "target_selectivity": 0.0001,
+      "nearest_selectivity": null,
+      "min_selectivity": null,
+      "max_selectivity": null,
+      "predicate_count": 0,
+      "validation_queries": 0,
+      "test_queries": 0
+    },
+    {
+      "kind": "compound",
+      "target_selectivity": 0.0001,
+      "nearest_selectivity": null,
+      "min_selectivity": null,
+      "max_selectivity": null,
+      "predicate_count": 0,
+      "validation_queries": 0,
+      "test_queries": 0
+    }
+  ],
+  "python": "3.14.4",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "faiss": "1.16.0",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "logical_cpus": 16,
+  "faiss_threads": 1,
+  "threadpools": [
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libopenblas",
+      "version": "0.3.15",
+      "threading_layer": "openmp",
+      "architecture": "Haswell"
+    },
+    {
+      "user_api": "openmp",
+      "internal_api": "openmp",
+      "num_threads": 1,
+      "prefix": "libgomp",
+      "version": null
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "version": "0.3.34.237.2",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    }
+  ],
+  "thread_environment": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  }
+}

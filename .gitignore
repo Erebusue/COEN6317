@@ -6,5 +6,6 @@ build/
 dist/
 data/
 results/
+!/reference/proposal-study/results/
 
 pilot/

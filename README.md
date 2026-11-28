@@ -2,7 +2,43 @@
 
 This project implements the COEN6317 proposal, *Attribute Distribution-Aware Adaptive Execution for Filtered ANN Search*. It tests whether selectivity in the lists nearest to a query can improve the choice between exact pre-filtering and approximate IVF post-filtering.
 
-## Run the three-dataset pilot
+The [code walkthrough](docs/README.md) traces one query end to end and explains the source alongside its original line numbers.
+
+## Reproduce the presentation results
+
+Run from the repository root on a machine with Bash, Python 3.14, and a Faiss CPU wheel. The first run downloads public dataset slices, so it needs internet access, either `curl` or `wget`, and roughly 3 GB of free disk space. Allow several minutes for the benchmarks after the download. The recorded run used Python 3.14.4.
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install -c scripts/proposal-study-constraints.txt -e '.[public-data,figures]'
+bash scripts/reproduce_proposal_study.sh
+```
+
+The runner prepares YFCC10M, YouTube-8M, and LAION-400M at their pilot sizes and at 100,000 base vectors. Each larger subset retains its original base rows and 200 query vectors. For each family it runs the four methods at both sizes with 100 IVF candidates, then repeats the 100,000-vector run with 500 candidates. It uses seed 42, one CPU thread, three timing repetitions, 32 and 64 lists, and 4 and 16 probes.
+
+| Path | Contents |
+| --- | --- |
+| `pilot/data/` | Prepared pilot subsets and cached source shards |
+| `pilot/reproduced-study/data/` | Prepared expanded subsets and intermediate inputs |
+| `pilot/reproduced-study/results/` | Trial logs, summaries, calibration, fitted policies, and build measurements for the nine runs |
+| `pilot/reproduced-study/overview.csv` | Overall recall, latency, and diagnostic metrics |
+| `pilot/reproduced-study/figures/` | Presentation graphs in PNG and SVG formats |
+
+Rerunning the command reuses prepared datasets and refreshes the measurements. To use different locations, pass the study directory and pilot-data directory as arguments. Pass `--prepare-only` before the paths to download and prepare inputs by themselves.
+
+### Regenerate the graphs from the recorded run
+
+The repository includes the compact [presentation reference snapshot](reference/proposal-study/README.md). This command regenerates the figures and comparison table from the recorded measurements without dataset downloads or a fresh benchmark. Use the environment above. If you only need the figures, you can install `'.[figures]'` with the same constraints file.
+
+```bash
+python scripts/plot_proposal_results.py reference/proposal-study \
+  --output-dir results/presentation-reference
+```
+
+Use the reference snapshot for the exact numbers reported in the presentation. Live measurements depend on hardware and system load. The planners fit their thresholds from validation latency, so a fresh run can also choose different routes and produce different adaptive recall.
+
+## Run the smaller three-dataset pilot
 
 Use Python 3.10 or newer on a platform with a Faiss CPU wheel.
 
