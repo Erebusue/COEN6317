@@ -2,6 +2,8 @@
 
 This project implements the COEN6317 proposal, *Attribute Distribution-Aware Adaptive Execution for Filtered ANN Search*. It tests whether selectivity in the lists nearest to a query can improve the choice between exact pre-filtering and approximate IVF post-filtering.
 
+The [code walkthrough](docs/README.md) traces one query end to end and explains the source alongside its original line numbers.
+
 ## Run the three-dataset pilot
 
 Use Python 3.10 or newer on a platform with a Faiss CPU wheel.
