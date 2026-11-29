@@ -153,47 +153,6 @@ def dataset_from_rows(
     )
 
 
-def synthetic_dataset(
-    n_vectors: int = 30000,
-    n_queries: int = 100,
-    dimension: int = 32,
-    distribution: str = "correlated",
-    seed: int = 42,
-) -> Dataset:
-    """Generate the same vectors and attribute marginals for both distributions."""
-    if distribution not in {"correlated", "independent"}:
-        raise ValueError("distribution must be correlated or independent")
-    if min(n_vectors, n_queries, dimension) < 1:
-        raise ValueError("n_vectors, n_queries and dimension must be positive")
-    rng = np.random.default_rng(seed)
-    centers = rng.normal(0.0, 4.0, size=(48, dimension))
-    base_clusters = rng.integers(len(centers), size=n_vectors)
-    query_clusters = rng.integers(len(centers), size=n_queries)
-    vectors = centers[base_clusters] + rng.normal(size=(n_vectors, dimension))
-    queries = centers[query_clusters] + rng.normal(size=(n_queries, dimension))
-
-    # Contiguous regions of the cluster order receive each category. Shuffling
-    # the entire metadata table preserves the joint attribute distribution.
-    row_order = np.lexsort((rng.random(n_vectors), base_clusters))
-    if distribution == "independent":
-        row_order = row_order[rng.permutation(n_vectors)]
-    category = np.full(n_vectors, 5, dtype=np.int32)
-    start = 0
-    for value, fraction in enumerate((0.5, 0.1, 0.01, 0.001, 0.0001)):
-        stop = start + round(n_vectors * fraction)
-        category[row_order[start:stop]] = value
-        start = stop
-    score = np.empty(n_vectors, dtype=np.float64)
-    score[row_order] = (np.arange(n_vectors) + 0.5) / n_vectors
-    return Dataset(
-        name=f"synthetic-{distribution}",
-        vectors=vectors,
-        queries=queries,
-        attributes=Attributes(categorical={"category": category}, numerical={"score": score}),
-        provenance={"distribution": distribution, "seed": seed},
-    )
-
-
 def youtube8m_dataset(
     shards: Sequence[str | Path], n_vectors: int, n_queries: int = 200, seed: int = 42
 ) -> Dataset:

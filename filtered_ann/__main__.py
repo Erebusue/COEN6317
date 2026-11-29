@@ -1,4 +1,4 @@
-"""Run the filtered ANN benchmark or generate a controlled workload."""
+"""Run the filtered ANN benchmark."""
 
 import argparse
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 from threadpoolctl import threadpool_limits
 
 from . import __version__
-from .datasets import load_dataset, save_dataset, synthetic_dataset
+from .datasets import load_dataset
 
 
 def _positive_int(text):
@@ -20,14 +20,6 @@ def _parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
-
-    synth = commands.add_parser("synthetic", help="create a synthetic NPZ dataset")
-    synth.add_argument("--output", type=Path, required=True)
-    synth.add_argument("--distribution", choices=("correlated", "independent"), default="correlated")
-    synth.add_argument("--vectors", type=_positive_int, default=30_000)
-    synth.add_argument("--queries", type=_positive_int, default=140)
-    synth.add_argument("--dimension", type=_positive_int, default=32)
-    synth.add_argument("--seed", type=int, default=42)
 
     bench = commands.add_parser("benchmark", help="calibrate and compare all four methods")
     bench.add_argument("--data", type=Path, required=True)
@@ -50,15 +42,6 @@ def _parser():
 def main():
     parser = _parser()
     args = parser.parse_args()
-    if args.command == "synthetic":
-        dataset = synthetic_dataset(
-            n_vectors=args.vectors, n_queries=args.queries, dimension=args.dimension,
-            distribution=args.distribution, seed=args.seed,
-        )
-        save_dataset(dataset, args.output)
-        print(f"Wrote {args.output} with {len(dataset.vectors):,} base vectors and {len(dataset.queries):,} queries")
-        return
-
     import faiss
 
     from .benchmark import BenchmarkConfig, run_benchmark

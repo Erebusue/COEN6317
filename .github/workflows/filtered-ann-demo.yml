@@ -19,10 +19,11 @@ jobs:
           python-version: '3.12'
       - name: Install the project
         run: python -m pip install .
-      - name: Run the synthetic benchmark
+      - name: Prepare YFCC10M vectors and tags
+        run: python scripts/prepare_public.py yfcc --vectors 10000 --queries 20 --output data/yfcc-demo.npz
+      - name: Run the YFCC10M benchmark
         run: |
-          python -m filtered_ann synthetic --output data/demo.npz --vectors 10000 --queries 20
-          python -m filtered_ann benchmark --data data/demo.npz --output results/demo \
+          python -m filtered_ann benchmark --data data/yfcc-demo.npz --output results/demo \
             --nlist 16 --nprobe 4 --repetitions 1 --queries-per-case 2
       - name: Show recall and latency
         run: |
@@ -36,6 +37,8 @@ jobs:
 
           with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as summary:
               print('## Filtered ANN demo', file=summary)
+              print('', file=summary)
+              print('YFCC10M subset of 10,000 base vectors and 20 public query vectors.', file=summary)
               print('', file=summary)
               print('| Method | Recall@10 | Median latency (ms) | p95 latency (ms) |', file=summary)
               print('| --- | ---: | ---: | ---: |', file=summary)

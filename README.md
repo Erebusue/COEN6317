@@ -51,13 +51,6 @@ bash scripts/reproduce_pilot.sh
 
 The pilot uses YFCC10M, YouTube-8M, and LAION-400M. The script reuses prepared NPZ files in `pilot/data/` and writes measurements to `pilot/results/`. Pass a different directory to prepare a fresh set of inputs and results. Preparing YouTube-8M shards requires `curl`.
 
-You can try a quick benchmark on the prepared YFCC subset.
-
-```bash
-filtered-ann benchmark --data pilot/data/yfcc.npz --output results/yfcc-quick \
-  --nlist 16 --nprobe 4 --queries-per-case 2 --repetitions 1
-```
-
 ## Implementation
 
 `index.py` uses Faiss to train centroids and assign vectors to lists. The Python implementation stores full-precision vectors contiguously by list and implements exact pre-filtering, IVF candidate scoring, top-k, and result filtering. The supported metrics are squared Euclidean and cosine distance. By default centroid training samples up to 256 rows per list. Filters support categorical equality, integer tag membership, inclusive numeric ranges with optional bounds, and conjunctions.
@@ -101,7 +94,7 @@ print(answer.ids, answer.distances)
 
 YFCC uses official BigANN query vectors and generates predicates from its base tags. YouTube-8M and LAION use seeded disjoint base and query samples from aligned source rows. Each export's `metadata.json` records the sampled prefix or shards and the preparation procedure. Workload prevalence and performance can change with sample composition, dataset size, and hardware.
 
-For custom data, create an `.npz` with dense `vectors` and `queries` matrices of the same dimensionality. Use `cat__FIELD` for scalar categories, `num__FIELD` for numeric metadata, and `tags__FIELD__indptr` and `tags__FIELD__indices` for sparse nonnegative integer labels. All metadata aligns with the base rows. Optional scalar keys are `name`, `metric` (`l2` or `cosine`), and `provenance` (a JSON object encoded as a string). See `Dataset` and `save_dataset` in `filtered_ann/datasets.py` for the Python API.
+Each prepared dataset is an `.npz` with dense `vectors` and `queries` matrices of the same dimensionality. Use `cat__FIELD` for scalar categories, `num__FIELD` for numeric metadata, and `tags__FIELD__indptr` and `tags__FIELD__indices` for sparse nonnegative integer labels. All metadata aligns with the base rows. Optional scalar keys are `name`, `metric` (`l2` or `cosine`), and `provenance` (a JSON object encoded as a string). See `Dataset` and `save_dataset` in `filtered_ann/datasets.py` for the Python API.
 
 ## Evaluation outputs
 
@@ -118,6 +111,14 @@ The benchmark targets 50%, 10%, 1%, 0.1%, and 0.01% global selectivity using fea
 
 Index memory reports retained array storage and sparse buffers. Python object overhead, transient memory, and process RSS are outside that measure. Latency includes planning and retrieval, while evaluation and CSV generation take place outside the timed query. See `PILOT.md` for the measured results from the included run.
 
-## Development smoke test
+## Quick YFCC demo
 
-The synthetic demo checks the four benchmark methods without a dataset download. On GitHub, open **Actions → Filtered ANN demo → Run workflow** and inspect the summary or download the `filtered-ann-demo-results` artifact. The pilot and the results analysis use the three real datasets above.
+On GitHub, open **Actions → Filtered ANN demo → Run workflow**. The workflow downloads 10,000 YFCC10M vectors and 20 official queries, runs all four methods, and publishes the summary and the `filtered-ann-demo-results` artifact.
+
+To run the same benchmark locally after installing the project in your Python environment, use these commands from the repository root.
+
+```bash
+python scripts/prepare_public.py yfcc --vectors 10000 --queries 20 --output data/yfcc-demo.npz
+python -m filtered_ann benchmark --data data/yfcc-demo.npz --output results/demo \
+  --nlist 16 --nprobe 4 --repetitions 1 --queries-per-case 2
+```
