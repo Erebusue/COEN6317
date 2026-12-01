@@ -4,6 +4,12 @@ This log records agent-assisted work on the TechTurtles project. Commit links id
 
 ## December 1, 2026
 
+### Benchmark explorer
+
+Added an offline browser GUI for choosing a study, run, and IVF configuration. It reads saved benchmark exports to show recall, latency, workload slices, run conditions, fitted policies, build measurements, and archived figures. Verified 56 saved run folders and their artifact links, generated a version from the nine tracked presentation runs alone, and tested the selectors and tabs in Chromium. [Run the explorer](../README.md#explore-saved-experiments)
+
+Added startup guidance for opening the source template directly or previewing the generated page with JavaScript blocked. Regenerated the local explorer and verified all three startup cases in Chromium.
+
 ### Benchmark and planner checks
 
 Grouped calibration and held-out search result checks, calibration row eligibility, and planner input and output checks in `value_errors.py`. Updated the walkthrough. Verified 2,640 matching held-out trials, policies, and run metadata across the three datasets with fixed timing inputs. Verified the rejection paths and ran the YFCC10M CLI smoke benchmark. [Validation code](../filtered_ann/value_errors.py)

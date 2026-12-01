@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benchmark explorer · TechTurtles</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #f3f4ee;
+      --paper: #fff;
+      --ink: #172d27;
+      --muted: #4c6259;
+      --border: #d8e1d9;
+      --accent: #1a6251;
+      --track: #e8eee9;
+      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--background);
+      color: var(--ink);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    [hidden] { display: none !important; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    button, select { font: inherit; }
+    button, select, summary { cursor: pointer; }
+    :focus-visible { outline: 3px solid #bd6d20; outline-offset: 3px; }
+    h1, h2, h3, p { margin: 0; }
+    h2 { font-size: 1.55rem; line-height: 1.25; letter-spacing: -.025em; }
+    h3 { font-size: 1.06rem; line-height: 1.3; }
+    .frame { max-width: 1232px; margin: auto; padding: 0 32px; }
+    .masthead { background: #15372e; color: #f4faf6; padding: 28px 0 32px; }
+    .masthead .frame { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+    .project { color: #b9d9c9; font-size: .86rem; font-weight: 600; margin-bottom: 5px; }
+    h1 { font-size: clamp(2rem, 4vw, 2.85rem); line-height: 1.1; letter-spacing: -.055em; }
+    .inventory { font-size: .86rem; color: #d4e8de; white-space: nowrap; }
+    main.frame { padding-top: 24px; padding-bottom: 44px; }
+    .startup { padding-top: 24px; }
+    .startup p { margin-top: 8px; }
+    [data-archive="template"] .saved-help, [data-archive="saved"] .template-help { display: none; }
+    .picker, .card, .facts { border: 1px solid var(--border); border-radius: 14px; background: var(--paper); }
+    .picker { display: grid; grid-template-columns: 1fr 1.6fr .85fr; gap: 16px; padding: 17px 20px; }
+    .field { display: grid; gap: 4px; min-width: 0; font-size: .82rem; font-weight: 650; }
+    .field select {
+      width: 100%; min-width: 0; color: var(--ink); font-size: .91rem; font-weight: 500;
+      background: #f8faf8; border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+    }
+    .run-heading { margin: 25px 0 12px; }
+    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 0; }
+    .fact { padding: 11px 17px; min-width: 0; }
+    .fact + .fact { border-left: 1px solid var(--border); }
+    dt, .muted { color: var(--muted); font-size: .82rem; }
+    dd { margin: 2px 0 0; font-weight: 680; overflow-wrap: anywhere; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 5px; border-bottom: 1px solid var(--border); margin: 21px 0 19px; }
+    .tabs button {
+      border: 0; border-bottom: 3px solid transparent; background: transparent;
+      color: var(--muted); font-weight: 600; padding: 8px 13px;
+    }
+    .tabs button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+    .performance-head { display: flex; align-items: end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+    .filters { display: flex; flex-wrap: wrap; gap: 12px; }
+    .filters .field { min-width: 138px; }
+    .muted { margin-top: 3px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .charts { margin-top: 15px; }
+    .card { min-width: 0; padding: 17px 20px; }
+    .chart-list { display: grid; gap: 11px; margin-top: 16px; }
+    .bar-row {
+      display: grid; grid-template-columns: 118px minmax(28px, 1fr) 75px;
+      align-items: center; gap: 9px; font-size: .8rem;
+    }
+    .bar-track { position: relative; background: var(--track); border-radius: 4px; height: 13px; }
+    .bar { height: 100%; border-radius: 4px; }
+    .target { position: absolute; top: -3px; height: 19px; border-left: 2px dashed #122c24; }
+    .bar-value { text-align: right; font-weight: 650; white-space: nowrap; }
+    .axis { display: flex; justify-content: space-between; color: var(--muted); font-size: .7rem; margin: 5px 84px 0 127px; }
+    .chart-note { color: var(--muted); font-size: .76rem; margin-top: 6px; }
+    .card + .card, .charts + .card { margin-top: 16px; }
+    .grid > .card { margin: 0; }
+    .table-scroll { overflow: auto; margin-top: 10px; }
+    table { border-collapse: collapse; width: 100%; text-align: left; font-size: .84rem; }
+    th, td { white-space: nowrap; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 650; }
+    td:first-child { font-weight: 630; }
+    tr:last-child td { border-bottom: 0; }
+    .conditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 11px; margin: 10px 0 0; }
+    .conditions .fact { border: 0; padding: 0; }
+    .files { display: flex; flex-wrap: wrap; gap: 5px 16px; margin-top: 12px; font-size: .84rem; }
+    .run-path { white-space: normal; overflow-wrap: anywhere; }
+    details { margin-top: 13px; border-top: 1px solid var(--border); padding-top: 11px; }
+    summary { font-size: .88rem; font-weight: 650; }
+    pre { margin-bottom: 0; background: #f3f7f4; border-radius: 8px; padding: 12px; overflow: auto; max-height: 390px; font-size: .8rem; }
+    .gallery { margin-top: 14px; }
+    figure { margin: 0; }
+    .gallery img { width: 100%; height: auto; display: block; margin: 9px 0 3px; }
+    .gallery a { font-size: .8rem; }
+    @media (max-width: 810px) {
+      .frame { padding-left: 18px; padding-right: 18px; }
+      .picker, .grid { grid-template-columns: minmax(0, 1fr); }
+      .picker { gap: 11px; }
+      .fact + .fact { border-left: 0; }
+    }
+    @media (max-width: 450px) {
+      .masthead .frame { flex-direction: column; align-items: start; gap: 8px; }
+      .card { padding: 14px; }
+      .bar-row { grid-template-columns: 104px minmax(25px, 1fr) 70px; gap: 6px; }
+      .axis { margin-left: 110px; margin-right: 76px; }
+    }
+  </style>
+</head>
+<body data-archive="template">
+  <header class="masthead">
+    <div class="frame">
+      <div><p class="project">TechTurtles · COEN 6317</p><h1>Benchmark explorer</h1></div>
+      <p class="inventory" id="inventory"></p>
+    </div>
+  </header>
+  <aside class="frame startup" id="startup">
+    <section class="card template-help">
+      <h2>Open the generated explorer</h2>
+      <p>This is the HTML template. The studies are embedded in <a href="../results/benchmark-explorer.html">results/benchmark-explorer.html</a>.</p>
+      <p>Generate or refresh that file by running <code>python scripts/explore_results.py</code> from the repository root.</p>
+    </section>
+    <section class="card saved-help">
+      <h2>JavaScript is required to browse the studies</h2>
+      <p>Open this file directly in Chrome or Firefox if your editor preview blocks JavaScript.</p>
+    </section>
+  </aside>
+  <main class="frame" id="explorer" hidden>
+    <section class="picker" aria-label="Experiment selection">
+      <label class="field">Study<select id="study"></select></label>
+      <label class="field">Run<select id="run"></select></label>
+      <label class="field">IVF configuration<select id="configuration"></select></label>
+    </section>
+
+    <h2 class="run-heading" id="run-title"></h2>
+    <dl class="facts" id="run-facts"></dl>
+    <nav class="tabs" aria-label="Result views">
+      <button type="button" aria-controls="performance" aria-pressed="true">Performance</button>
+      <button type="button" aria-controls="conditions" aria-pressed="false">Run details</button>
+      <button type="button" aria-controls="figures" aria-pressed="false">Saved figures</button>
+    </nav>
+
+    <section id="performance" aria-labelledby="performance-heading">
+      <div class="performance-head">
+        <div>
+          <h2 id="performance-heading">Held-out performance</h2>
+          <p id="workload-counts" class="muted" aria-live="polite"></p>
+        </div>
+        <div class="filters">
+          <label class="field">Predicate kind<select id="predicate"></select></label>
+          <label class="field">Target selectivity<select id="selectivity"></select></label>
+        </div>
+      </div>
+      <div class="grid charts">
+        <section class="card">
+          <h3 id="recall-title">Filtered recall</h3>
+          <div id="recall-chart"></div>
+        </section>
+        <section class="card">
+          <h3>p95 latency</h3>
+          <div id="latency-chart"></div>
+        </section>
+      </div>
+      <section class="card">
+        <h3>Method results</h3>
+        <div id="method-results"></div>
+      </section>
+    </section>
+
+    <section id="conditions" aria-label="Run details" hidden>
+      <section class="card">
+        <h3>Benchmark conditions</h3>
+        <dl class="conditions" id="settings"></dl>
+        <details><summary>Dataset provenance and full metadata</summary><pre id="raw-metadata"></pre></details>
+      </section>
+      <section class="card">
+        <h3>Fitted validation policies</h3>
+        <p class="muted" id="policy-note"></p>
+        <div id="policy-results"></div>
+      </section>
+      <section class="card">
+        <h3>Index build</h3>
+        <div id="build-results"></div>
+      </section>
+      <section class="card">
+        <h3>Source files</h3>
+        <p class="muted"><code class="run-path" id="run-path"></code></p>
+        <div class="files" id="files"></div>
+      </section>
+    </section>
+
+    <section id="figures" aria-labelledby="figures-heading" hidden>
+      <h2 id="figures-heading">Saved study figures</h2>
+      <p class="muted">These figures cover the full study.</p>
+      <div class="grid gallery" id="gallery"></div>
+    </section>
+  </main>
+
+  <script id="benchmark-data" type="application/json"><!-- BENCHMARK_DATA --></script>
+  <script>
+    const byId = id => document.getElementById(id);
+    const studies = document.body.dataset.archive === "saved" ? JSON.parse(byId("benchmark-data").textContent) : [];
+    const methodInfo = {
+      pre_exact: ["Exact pre-filter", "#677d78"],
+      ivf_post: ["IVF post-filter", "#a15b2c"],
+      global_adaptive: ["Global adaptive", "#367f75"],
+      local_adaptive: ["Local adaptive", "#194c3e"],
+    };
+    const methodOrder = Object.keys(methodInfo);
+    const studyPicker = byId("study");
+    const runPicker = byId("run");
+    const configPicker = byId("configuration");
+    const predicatePicker = byId("predicate");
+    const selectivityPicker = byId("selectivity");
+    const tabs = [...document.querySelectorAll(".tabs button")];
+    const figureTab = tabs.find(tab => tab.getAttribute("aria-controls") === "figures");
+    let study, run, configRows;
+    let activePanel = "performance";
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+
+    function numeric(value) {
+      return value == null || value === "" || !Number.isFinite(Number(value)) ? null : Number(value);
+    }
+
+    function format(value, digits = 2, unit = "") {
+      const n = numeric(value);
+      return n === null ? "—" : n.toLocaleString("en", { maximumFractionDigits: digits }) + unit;
+    }
+
+    const percent = value => numeric(value) === null ? "—" : format(100 * Number(value), 3, "%");
+    const milliseconds = value => format(value, 3, " ms");
+    const titleCase = value => String(value).replace(/_/g, " ").replace(/^./, letter => letter.toUpperCase());
+    const methodName = method => methodInfo[method]?.[0] ?? titleCase(method);
+    const configKey = row => `${row.nlist}/${row.nprobe}`;
+
+    function methodRank(method) {
+      const position = methodOrder.indexOf(method);
+      return position === -1 ? methodOrder.length : position;
+    }
+
+    function datasetName(metadata) {
+      const name = metadata.dataset ?? "Unnamed dataset";
+      return { "youtube-8m": "YouTube-8M", yfcc10m: "YFCC10M", "laion-400m": "LAION-400M" }[
+        String(name).toLowerCase()
+      ] ?? name;
+    }
+
+    function metricName(metric) {
+      return { l2: "Squared L2", cosine: "Cosine" }[metric] ?? metric ?? "—";
+    }
+
+    function candidateCap(metadata) {
+      const { k, overfetch } = metadata.configuration ?? {};
+      return numeric(k) === null || numeric(overfetch) === null ? null : k * overfetch;
+    }
+
+    function options(select, entries, keepSelection = true) {
+      const previous = select.value;
+      select.replaceChildren(...entries.map(([value, label]) => new Option(label, value)));
+      if (keepSelection && entries.some(([value]) => value === previous)) select.value = previous;
+    }
+
+    function facts(target, items) {
+      byId(target).replaceChildren(...items.map(([label, value]) => {
+        const group = element("div", "fact");
+        group.append(element("dt", "", label), element("dd", "", value ?? "—"));
+        return group;
+      }));
+    }
+
+    function table(target, headers, rows, empty = "No measurements were saved for this selection.") {
+      if (!rows.length) {
+        byId(target).replaceChildren(element("p", "muted", empty));
+        return;
+      }
+      const wrapper = element("div", "table-scroll");
+      const grid = element("table");
+      const headerRow = grid.createTHead().insertRow();
+      headers.forEach(label => {
+        const cell = element("th", "", label);
+        cell.scope = "col";
+        headerRow.append(cell);
+      });
+      const body = grid.createTBody();
+      rows.forEach(values => {
+        const row = body.insertRow();
+        values.forEach(value => row.insertCell().textContent = value);
+      });
+      wrapper.append(grid);
+      byId(target).replaceChildren(wrapper);
+    }
+
+    function chart(target, rows, field, maximum, display, marker = null) {
+      const chartList = element("div", "chart-list");
+      for (const row of rows) {
+        const value = numeric(row[field]);
+        const item = element("div", "bar-row");
+        const track = element("div", "bar-track");
+        track.setAttribute("aria-hidden", "true");
+        const bar = element("div", "bar");
+        bar.style.width = `${value === null ? 0 : Math.min(100, 100 * value / maximum)}%`;
+        bar.style.backgroundColor = methodInfo[row.method]?.[1] ?? "#677d78";
+        track.append(bar);
+        if (marker !== null) {
+          const line = element("span", "target");
+          line.style.left = `${100 * marker}%`;
+          track.append(line);
+        }
+        item.append(element("span", "", methodName(row.method)), track, element("span", "bar-value", display(value)));
+        chartList.append(item);
+      }
+      const axis = element("div", "axis");
+      axis.append(element("span", "", display(0)), element("span", "", display(maximum)));
+      byId(target).replaceChildren(chartList, axis);
+      if (marker !== null) {
+        byId(target).append(element("p", "chart-note", `Dashed line · ${percent(marker)} validation recall target`));
+      }
+    }
+
+    function renderPerformance() {
+      const rows = configRows.filter(row =>
+        row.predicate_kind === predicatePicker.value && (row.target_selectivity ?? "") === selectivityPicker.value
+      ).sort((a, b) => methodRank(a.method) - methodRank(b.method));
+      const first = rows[0];
+      byId("workload-counts").textContent = first
+        ? `${format(first.queries, 0)} query–filter pairs · ${format(first.trials, 0)} timed trials per method`
+        : "No saved measurements for this filter.";
+      const config = run.metadata.configuration ?? {};
+      byId("recall-title").textContent = config.k ? `Mean filtered Recall@${config.k}` : "Mean filtered recall";
+      chart("recall-chart", rows, "mean_filtered_recall", 1, percent, numeric(config.target_recall));
+      const maxLatency = Math.max(...rows.map(row => numeric(row.p95_latency_ms) ?? 0), 0) || 1;
+      chart("latency-chart", rows, "p95_latency_ms", maxLatency, milliseconds);
+      table("method-results", ["Method", "Recall", "p50 latency", "p95 latency", "Mean planning",
+        "IVF route share", "Shortfall rate", "Mean distance evaluations"], rows.map(row => [
+        methodName(row.method), percent(row.mean_filtered_recall), milliseconds(row.p50_latency_ms),
+        milliseconds(row.p95_latency_ms), milliseconds(row.mean_planning_ms), percent(row.post_filter_fraction),
+        percent(row.result_shortfall_fraction), format(row.mean_distance_evaluations, 1),
+      ]));
+    }
+
+    function updateSelectivities() {
+      const values = [...new Set(configRows.filter(row => row.predicate_kind === predicatePicker.value)
+        .map(row => row.target_selectivity ?? ""))];
+      values.sort((a, b) => Number(b) - Number(a));
+      if (values.includes("")) values.unshift(...values.splice(values.indexOf(""), 1));
+      options(selectivityPicker, values.map(value => [value, value === "" ? "All selectivities" : percent(value)]));
+      renderPerformance();
+    }
+
+    function renderDetails() {
+      const metadata = run.metadata;
+      const config = metadata.configuration ?? {};
+      facts("settings", [
+        ["Index backend", metadata.index_backend], ["Faiss threads", format(metadata.faiss_threads, 0)],
+        ["Timing repetitions", format(config.repetitions, 0)], ["Random seed", format(config.seed, 0)],
+        ["Training rows", config.train_size === null ? "Automatic" : format(config.train_size, 0)],
+        ["Histogram bins", format(config.histogram_bins, 0)], ["Overfetch", format(config.overfetch, 0, "×")],
+        ["Validation query vectors", format(metadata.validation_query_vectors, 0)],
+        ["Test query vectors", format(metadata.test_query_vectors, 0)],
+        ["Python", metadata.python], ["NumPy", metadata.numpy], ["Faiss", metadata.faiss],
+      ]);
+      byId("raw-metadata").textContent = JSON.stringify(metadata, null, 2);
+      const policy = run.policies.find(entry => configKey(entry) === configPicker.value);
+      byId("policy-note").textContent = policy
+        ? `${format(policy.calibration_cases, 0)} eligible validation cases out of ${format(policy.validation_cases, 0)}`
+        : "";
+      const policies = ["global_adaptive", "local_adaptive"].flatMap(method => {
+        const result = policy?.[method];
+        if (!result) return [];
+        const local = method === "local_adaptive";
+        return [[methodName(method), result.global_threshold > 1 ? "Exact only" : percent(result.global_threshold),
+          local ? percent(result.local_threshold) : "—", local ? format(result.minimum_expected_matches, 1) : "—",
+          percent(result.validation_recall), milliseconds(numeric(result.validation_mean_latency_ns) === null
+            ? null : result.validation_mean_latency_ns / 1e6), percent(result.validation_post_fraction)]];
+      });
+      table("policy-results", ["Planner", "Global cutoff", "Local cutoff", "Minimum expected matches",
+        "Validation recall", "Mean validation latency", "Validation IVF share"], policies);
+      const nlist = configPicker.value.split("/")[0];
+      table("build-results", ["Lists", "Total build", "Statistics build", "Retained memory"],
+        run.builds.filter(row => String(row.nlist) === nlist).map(row => [
+          row.nlist, milliseconds(row.build_ms), milliseconds(row.statistics_build_ms),
+          numeric(row.retained_bytes) === null ? "—" : format(row.retained_bytes / 1048576, 2, " MiB"),
+        ]));
+      byId("run-path").textContent = run.path;
+      byId("files").replaceChildren(...Object.entries(run.files).map(([name, path]) => {
+        const link = element("a", "", name);
+        link.href = path;
+        return link;
+      }));
+    }
+
+    function updateConfiguration() {
+      configRows = run.summary.filter(row => configKey(row) === configPicker.value);
+      const predicates = [...new Set(configRows.map(row => row.predicate_kind))].sort();
+      options(predicatePicker, predicates.map(kind => [kind, kind === "all" ? "All predicates" : titleCase(kind)]));
+      updateSelectivities();
+      renderDetails();
+    }
+
+    function updateRun() {
+      run = study.runs[Number(runPicker.value)];
+      const metadata = run.metadata;
+      const config = metadata.configuration ?? {};
+      byId("run-title").textContent = datasetName(metadata);
+      facts("run-facts", [
+        ["Base vectors", format(metadata.vectors, 0)], ["Dimensions", format(metadata.dimension, 0)],
+        ["Distance", metricName(metadata.metric)], ["Top k", format(config.k, 0)],
+        ["IVF candidate cap", format(candidateCap(metadata), 0)], ["Recall target", percent(config.target_recall)],
+      ]);
+      const keys = [...new Set(run.summary.map(configKey))];
+      options(configPicker, keys.map(key => {
+        const [lists, probes] = key.split("/");
+        return [key, `${lists} lists · ${probes} probes`];
+      }), false);
+      predicatePicker.replaceChildren();
+      selectivityPicker.replaceChildren();
+      updateConfiguration();
+    }
+
+    function showPanel(id) {
+      activePanel = id;
+      for (const tab of tabs) {
+        const panel = tab.getAttribute("aria-controls");
+        tab.setAttribute("aria-pressed", String(panel === id));
+        byId(panel).hidden = panel !== id;
+      }
+    }
+
+    function updateStudy() {
+      study = studies[Number(studyPicker.value)];
+      options(runPicker, study.runs.map(({ metadata }, index) => [
+        String(index), `${datasetName(metadata)} · ${format(metadata.vectors, 0)} vectors · ${metricName(metadata.metric)} · ${format(candidateCap(metadata), 0)} candidates`,
+      ]), false);
+      figureTab.hidden = study.figures.length === 0;
+      if (figureTab.hidden && activePanel === "figures") showPanel("performance");
+      byId("gallery").replaceChildren(...study.figures.map(figure => {
+        const card = element("figure", "card");
+        const caption = element("figcaption", "", figure.name);
+        const image = element("img");
+        image.src = figure.image;
+        image.alt = figure.name;
+        image.loading = "lazy";
+        const download = element("a", "", "Download PNG");
+        download.href = figure.image;
+        download.download = figure.filename;
+        card.append(caption, image, download);
+        return card;
+      }));
+      updateRun();
+    }
+
+    if (studies.length) {
+      const runCount = studies.reduce((total, group) => total + group.runs.length, 0);
+      const studyLabel = studies.length === 1 ? "study" : "studies";
+      byId("inventory").textContent = `${runCount} saved runs · ${studies.length} ${studyLabel}`;
+      options(studyPicker, studies.map(({ name, runs }, index) => [String(index), `${name} (${runs.length})`]));
+      studyPicker.addEventListener("change", updateStudy);
+      runPicker.addEventListener("change", updateRun);
+      configPicker.addEventListener("change", updateConfiguration);
+      predicatePicker.addEventListener("change", updateSelectivities);
+      selectivityPicker.addEventListener("change", renderPerformance);
+      tabs.forEach(tab => tab.addEventListener("click", () => showPanel(tab.getAttribute("aria-controls"))));
+      updateStudy();
+      byId("startup").hidden = true;
+      byId("explorer").hidden = false;
+    }
+  </script>
+</body>
+</html>

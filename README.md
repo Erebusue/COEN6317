@@ -38,6 +38,20 @@ python scripts/plot_proposal_results.py reference/proposal-study \
 
 Use the reference snapshot for the exact numbers reported in the presentation. Live measurements depend on hardware and system load. The planners fit their thresholds from validation latency, so a fresh run can also choose different routes and produce different adaptive recall.
 
+## Explore saved experiments
+
+Run the explorer generator from the project root with Python 3.10 or newer.
+
+```bash
+python scripts/explore_results.py
+```
+
+Open `results/benchmark-explorer.html` in a browser. Pick a study, run, and IVF configuration to compare recall and latency. Filter by predicate kind and target selectivity, inspect settings and fitted thresholds in **Run details**, and view archived plots in **Saved figures** when they are available.
+
+If you opened `scripts/experiment_explorer.html`, follow its link to the generated explorer. If your editor's preview blocks JavaScript, open `results/benchmark-explorer.html` in Chrome or Firefox.
+
+The explorer reads the saved benchmark summaries and metadata, including the checked-in presentation snapshot. It works offline and uses only Python's standard library. Rerun the command to pick up new results. Add `--include /path/to/experiment` for runs saved outside the project's usual results folders.
+
 ## Run the smaller three-dataset pilot
 
 Use Python 3.10 or newer on a platform with a Faiss CPU wheel.
