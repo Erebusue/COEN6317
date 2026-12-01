@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from math import isfinite
-from numbers import Integral, Real
 
 import numpy as np
 from scipy import sparse
+
+from . import value_errors
 
 
 @dataclass(frozen=True)
@@ -19,10 +19,7 @@ class Equality:
     value: int | str | bytes
 
     def __post_init__(self) -> None:
-        if not isinstance(self.field, str) or not self.field:
-            raise ValueError("A predicate field must be a nonempty string")
-        if not isinstance(self.value, (Integral, np.bool_, str, bytes)):
-            raise TypeError("An equality value must be an integer, boolean, string or bytes")
+        value_errors.validate_equality(self.field, self.value)
 
 
 @dataclass(frozen=True)
@@ -34,13 +31,7 @@ class Range:
     high: float | None = None
 
     def __post_init__(self) -> None:
-        if not isinstance(self.field, str) or not self.field:
-            raise ValueError("A predicate field must be a nonempty string")
-        for bound in (self.low, self.high):
-            if bound is not None and (not isinstance(bound, Real) or not isfinite(bound)):
-                raise ValueError("Range bounds must be finite numbers or None")
-        if self.low is not None and self.high is not None and self.low > self.high:
-            raise ValueError("A range's lower bound cannot exceed its upper bound")
+        value_errors.validate_range(self.field, self.low, self.high)
 
 
 Predicate = tuple[Equality | Range, ...]
@@ -64,18 +55,7 @@ class MultiLabels:
         else:
             indptr, row_labels = (np.asarray(part) for part in value)
 
-        if (
-            indptr.ndim != 1
-            or indptr.size == 0
-            or indptr.dtype.kind not in "iu"
-            or row_labels.ndim != 1
-            or row_labels.dtype.kind not in "iu"
-            or indptr[0] != 0
-            or indptr[-1] != row_labels.size
-            or np.any(indptr[1:] < indptr[:-1])
-            or np.any(row_labels < 0)
-        ):
-            raise ValueError("Multilabel data requires valid CSR offsets and nonnegative integer labels")
+        value_errors.validate_multilabel(indptr, row_labels)
 
         self.size = len(indptr) - 1
         self.labels, codes = np.unique(row_labels, return_inverse=True)
@@ -137,29 +117,14 @@ class Attributes:
         self.categorical = {field: np.asarray(values) for field, values in (categorical or {}).items()}
         self.numerical = {field: np.asarray(values) for field, values in (numerical or {}).items()}
         self.multilabel = {field: MultiLabels(values) for field, values in (multilabel or {}).items()}
-        fields = [*self.categorical, *self.numerical, *self.multilabel]
-        if len(fields) != len(set(fields)) or any(not isinstance(field, str) or not field for field in fields):
-            raise ValueError("Metadata field names must be unique nonempty strings")
-
-        for field, column in self.categorical.items():
-            if column.ndim != 1 or column.dtype.kind not in "iubUS":
-                raise ValueError(f"Categorical field {field!r} must be a 1D integer, bool or string array")
+        value_errors.validate_attribute_columns(self.categorical, self.numerical, self.multilabel)
         for field, column in self.numerical.items():
-            if column.ndim != 1 or column.dtype.kind not in "iuf":
-                raise ValueError(f"Numerical field {field!r} must be a 1D real-valued array")
+            value_errors.validate_numeric_column(field, column)
             if column.dtype.kind == "f" and column.dtype.itemsize < 8:
                 # Keep range bounds on float64 precision during exact comparisons.
                 self.numerical[field] = column.astype(np.float64)
 
-        lengths = {len(column) for column in (*self.categorical.values(), *self.numerical.values())}
-        lengths.update(postings.size for postings in self.multilabel.values())
-        if size is not None:
-            if not isinstance(size, Integral) or size < 0:
-                raise ValueError("Metadata row count must be a nonnegative integer")
-            lengths.add(int(size))
-        if len(lengths) != 1:
-            raise ValueError("Metadata columns must have the same length, or specify size for empty metadata")
-        self.size = lengths.pop()
+        self.size = value_errors.attribute_row_count(self.categorical, self.numerical, self.multilabel, size)
 
     def __len__(self) -> int:
         return self.size
@@ -176,10 +141,7 @@ class Attributes:
         size = self.size
         if rows is not None:
             rows = np.asarray(rows)
-            if rows.ndim != 1 or (rows.size and rows.dtype.kind not in "iu"):
-                raise ValueError("Rows must be a 1D array of integer IDs")
-            if rows.size and (rows.min() < 0 or rows.max() >= size):
-                raise IndexError("A row ID is outside the metadata table")
+            value_errors.validate_metadata_rows(rows, size)
             rows = rows.astype(np.intp, copy=False)
             size = rows.size
 
@@ -201,7 +163,7 @@ class Attributes:
                 if clause.high is not None:
                     matches &= values <= clause.high
             else:
-                raise TypeError("Predicates must contain Equality or Range clauses")
+                value_errors.invalid_predicate_clause()
 
             if mask is None:
                 mask = matches
@@ -329,14 +291,7 @@ class AttributeStatistics:
     """
 
     def __init__(self, attributes: Attributes, assignments: np.ndarray, nlist: int, bins: int = 32) -> None:
-        if not isinstance(nlist, Integral) or nlist < 1 or not isinstance(bins, Integral) or bins < 1:
-            raise ValueError("nlist and bins must be positive integers")
-        assignments = np.asarray(assignments)
-        if assignments.shape != (len(attributes),) or assignments.dtype.kind not in "iu":
-            raise ValueError("An integer list assignment is required for each metadata row")
-        if assignments.size and (assignments.min() < 0 or assignments.max() >= nlist):
-            raise ValueError("An assignment is outside the IVF lists")
-        assignments = assignments.astype(np.intp, copy=False)
+        assignments = value_errors.prepare_stat_assignments(assignments, attributes, nlist, bins)
         self.list_sizes = np.bincount(assignments, minlength=nlist)
         self._size = len(attributes)
         self._multilabel = frozenset(attributes.multilabel)
@@ -366,8 +321,7 @@ class AttributeStatistics:
         labels: dict[Equality, None] = {}
         for clause in predicate:
             if isinstance(clause, Range):
-                if clause.field not in self._numerical:
-                    raise KeyError(clause.field)
+                value_errors.validate_summary_field(clause.field, self._numerical)
                 previous = ranges.get(clause.field)
                 if previous is None:
                     ranges[clause.field] = clause
@@ -378,8 +332,7 @@ class AttributeStatistics:
                     return None
                 ranges[clause.field] = Range(clause.field, low, high)
             elif isinstance(clause, Equality):
-                if clause.field not in self._categorical:
-                    raise KeyError(clause.field)
+                value_errors.validate_summary_field(clause.field, self._categorical)
                 if clause.field in self._multilabel:
                     labels[clause] = None
                     continue
@@ -388,7 +341,7 @@ class AttributeStatistics:
                     return None
                 categories[clause.field] = clause
             else:
-                raise TypeError("Predicates must contain Equality or Range clauses")
+                value_errors.invalid_predicate_clause()
         return (*categories.values(), *labels, *ranges.values())
 
     def _count(self, clause: Equality | Range, lists: np.ndarray | None) -> int | float | np.ndarray:
@@ -409,10 +362,7 @@ class AttributeStatistics:
     def estimate_local(self, predicate: Predicate, lists: np.ndarray) -> float:
         """Estimate selectivity over the vectors in the supplied IVF lists."""
         lists = np.asarray(lists)
-        if lists.ndim != 1 or (lists.size and lists.dtype.kind not in "iu"):
-            raise ValueError("Lists must be a 1D array of integer IDs")
-        if lists.size and (lists.min() < 0 or lists.max() >= self.list_sizes.size):
-            raise IndexError("A list ID is outside the IVF lists")
+        value_errors.validate_stat_lists(lists, self.list_sizes.size)
         lists = np.unique(lists.astype(np.intp, copy=False))
         terms = self._terms(predicate)
         sizes = self.list_sizes[lists]

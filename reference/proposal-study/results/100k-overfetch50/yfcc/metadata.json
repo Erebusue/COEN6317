@@ -1,6 +1,7 @@
 {
   "dataset": "YFCC10M",
-  "metric": "l2",
+  "metric": "cosine",
+  "index_backend": "faiss.IndexIVFFlat",
   "provenance": {
     "base_rows": [
       0,

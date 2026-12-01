@@ -1,6 +1,7 @@
 {
   "dataset": "youtube-8m",
   "metric": "cosine",
+  "index_backend": "faiss.IndexIVFFlat",
   "provenance": {
     "added_source_rows": [
       15200,
@@ -323,6 +324,13 @@
       "architecture": "Haswell"
     },
     {
+      "user_api": "openmp",
+      "internal_api": "openmp",
+      "num_threads": 1,
+      "prefix": "libgomp",
+      "version": null
+    },
+    {
       "user_api": "blas",
       "internal_api": "openblas",
       "num_threads": 1,
@@ -330,13 +338,6 @@
       "version": "0.3.15",
       "threading_layer": "openmp",
       "architecture": "Haswell"
-    },
-    {
-      "user_api": "openmp",
-      "internal_api": "openmp",
-      "num_threads": 1,
-      "prefix": "libgomp",
-      "version": null
     }
   ],
   "thread_environment": {

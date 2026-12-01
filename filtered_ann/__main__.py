@@ -7,13 +7,7 @@ from threadpoolctl import threadpool_limits
 
 from . import __version__
 from .datasets import load_dataset
-
-
-def _positive_int(text):
-    value = int(text)
-    if value <= 0:
-        raise argparse.ArgumentTypeError("expected a positive integer")
-    return value
+from .value_errors import _positive_int
 
 
 def _parser():
@@ -21,7 +15,7 @@ def _parser():
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
 
-    bench = commands.add_parser("benchmark", help="calibrate and compare all four methods")
+    bench = commands.add_parser("benchmark", help="compare all four methods using cosine distance")
     bench.add_argument("--data", type=Path, required=True)
     bench.add_argument("--output", type=Path, required=True)
     bench.add_argument("--nlist", nargs="+", type=_positive_int, default=[32, 64])

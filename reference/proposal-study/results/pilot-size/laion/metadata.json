@@ -1,6 +1,7 @@
 {
   "dataset": "LAION-400M",
   "metric": "cosine",
+  "index_backend": "faiss.IndexIVFFlat",
   "provenance": {
     "family": "LAION",
     "metadata_url": "https://deploy.laion.ai/8f83b608504d46bb81708ec86e912220/embeddings/metadata/metadata_0.parquet",
@@ -209,6 +210,15 @@
   "faiss_threads": 1,
   "threadpools": [
     {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "version": "0.3.34.237.2",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    },
+    {
       "user_api": "openmp",
       "internal_api": "openmp",
       "num_threads": 1,
@@ -222,15 +232,6 @@
       "prefix": "libopenblas",
       "version": "0.3.15",
       "threading_layer": "openmp",
-      "architecture": "Haswell"
-    },
-    {
-      "user_api": "blas",
-      "internal_api": "openblas",
-      "num_threads": 1,
-      "prefix": "libscipy_openblas",
-      "version": "0.3.34.237.2",
-      "threading_layer": "pthreads",
       "architecture": "Haswell"
     }
   ],

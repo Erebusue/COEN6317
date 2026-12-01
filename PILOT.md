@@ -1,5 +1,7 @@
 # Pilot benchmark results
 
+This is the original pilot, with squared L2 for YFCC10M and cosine distance for YouTube-8M and LAION-400M. The current protocol uses cosine for all three. [Current pilot measurements](reference/proposal-study/README.md)
+
 The pilot below covers the three real datasets from the proposal. Each dataset used four IVF settings from `nlist ∈ {32, 64}` and `nprobe ∈ {4, 16}`, with `k=10`, an overfetch multiplier of 10, 32 histogram bins, and three timed repetitions per held-out query and method. One CPU thread was used for Faiss and numerical libraries. These three runs contain 31,680 timed trials. Exact pre-filtering achieved Recall@10 of 1.0 in every trial.
 
 The following snapshot uses `nlist=32` and `nprobe=4`. Each cell shows mean filtered Recall@10 followed by median query latency in milliseconds.

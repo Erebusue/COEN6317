@@ -1,6 +1,7 @@
 {
   "dataset": "YFCC10M",
-  "metric": "l2",
+  "metric": "cosine",
+  "index_backend": "faiss.IndexIVFFlat",
   "provenance": {
     "base_rows": [
       0,
@@ -211,13 +212,6 @@
   "faiss_threads": 1,
   "threadpools": [
     {
-      "user_api": "openmp",
-      "internal_api": "openmp",
-      "num_threads": 1,
-      "prefix": "libgomp",
-      "version": null
-    },
-    {
       "user_api": "blas",
       "internal_api": "openblas",
       "num_threads": 1,
@@ -225,6 +219,13 @@
       "version": "0.3.15",
       "threading_layer": "openmp",
       "architecture": "Haswell"
+    },
+    {
+      "user_api": "openmp",
+      "internal_api": "openmp",
+      "num_threads": 1,
+      "prefix": "libgomp",
+      "version": null
     },
     {
       "user_api": "blas",

@@ -17,6 +17,7 @@ import numpy as np
 import scipy
 from threadpoolctl import threadpool_info
 
+from . import value_errors
 from .datasets import Dataset
 from .index import IVFIndex, SearchResult
 from .planner import Observation, fit_global, fit_local
@@ -42,19 +43,7 @@ class BenchmarkConfig:
     queries_per_case: int | None = None
 
     def __post_init__(self) -> None:
-        for name in ("nlists", "nprobes"):
-            values = getattr(self, name)
-            if not values or min(values) < 1 or len(set(values)) != len(values):
-                raise ValueError(f"{name} must contain distinct positive integers")
-        for name in ("k", "overfetch", "histogram_bins", "repetitions"):
-            if getattr(self, name) < 1:
-                raise ValueError(f"{name} must be positive")
-        if not 0 <= self.target_recall <= 1:
-            raise ValueError("target_recall must be in [0, 1]")
-        if min(self.nprobes) > min(self.nlists):
-            raise ValueError("each nlist must have at least one nprobe <= nlist")
-        if self.train_size is not None and self.train_size < max(self.nlists):
-            raise ValueError("train_size must be at least the largest nlist")
+        value_errors.validate_benchmark_config(self)
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,8 +81,7 @@ class CalibrationMeasurement:
     post_recall: float | None
 
     def observation(self, *, use_local: bool) -> Observation:
-        if self.post_recall is None:
-            raise ValueError("planner calibration requires nonempty ground truth")
+        value_errors.validate_calibration_truth(self.post_recall)
         planning_ns = self.global_estimate_ns
         post_ns = self.ivf_post_ns
         if use_local:
@@ -214,7 +202,7 @@ def _json_value(value):
         return value.item()
     if isinstance(value, bytes):
         return {"bytes_hex": value.hex()}
-    raise TypeError(f"Cannot write {type(value).__name__} as JSON")
+    value_errors.unsupported_json_value(value)
 
 
 def _predicate_json(case: QueryCase) -> str:
@@ -232,22 +220,6 @@ def _recall(truth: SearchResult, answer: SearchResult) -> float | None:
 def _local_features(index: IVFIndex, case: QueryCase, lists: np.ndarray) -> tuple[float, float]:
     selectivity = index.stats.estimate_local(case.predicate, lists)
     return selectivity, selectivity * int(index.list_sizes[lists].sum())
-
-
-def _validate(index: IVFIndex, case: QueryCase, result: SearchResult, k: int) -> None:
-    ids = result.ids
-    if ids.size > k or np.unique(ids).size != ids.size:
-        raise RuntimeError(f"query {case.query_index} returned too many or duplicate IDs")
-    if ids.size and (ids.min() < 0 or ids.max() >= index.attributes.size):
-        raise RuntimeError(f"query {case.query_index} returned an out-of-bounds ID")
-    if not index.attributes.match(case.predicate, ids).all():
-        raise RuntimeError(f"query {case.query_index} returned IDs that failed the predicate")
-
-
-def _validate_truth(index: IVFIndex, case: QueryCase, result: SearchResult, k: int) -> None:
-    matches = round(case.actual_selectivity * index.size)
-    if result.distance_evaluations != matches or result.ids.size != min(k, matches):
-        raise RuntimeError(f"query {case.query_index} exact search disagrees with the workload count")
 
 
 def _calibrate_query(
@@ -288,11 +260,10 @@ def _calibrate_query(
                 )
                 scan_times.append(perf_counter_ns() - started)
 
-    _validate(index, case, pre, config.k)
-    _validate_truth(index, case, pre, config.k)
-    _validate(index, case, post, config.k)
-    if not np.array_equal(post.ids, post_with_probes.ids):
-        raise RuntimeError(f"query {case.query_index} precomputed probes changed IVF results")
+    value_errors.validate_search_result(index, case, pre, config.k)
+    value_errors.validate_exact_count(index, case, pre, config.k)
+    value_errors.validate_search_result(index, case, post, config.k)
+    value_errors.validate_probe_reuse(case, post, post_with_probes)
     return CalibrationMeasurement(
         dataset=dataset_name,
         nlist=index.nlist,
@@ -384,10 +355,10 @@ def _evaluate_query(
     rows = []
     for repetition, methods in enumerate(trials):
         truth = methods["pre_exact"].result
-        _validate_truth(index, case, truth, config.k)
+        value_errors.validate_exact_count(index, case, truth, config.k)
         for method in METHODS:
             timed = methods[method]
-            _validate(index, case, timed.result, config.k)
+            value_errors.validate_search_result(index, case, timed.result, config.k)
             rows.append(QueryTrial(
                 dataset=dataset_name,
                 nlist=index.nlist,
@@ -463,20 +434,15 @@ def _summarize(trials: list[QueryTrial]) -> list[Summary]:
 
 def run_benchmark(dataset: Dataset, config: BenchmarkConfig) -> BenchmarkResult:
     """Calibrate on validation queries and time competing methods on the same held-out queries."""
-    if max(config.nlists) > len(dataset.vectors):
-        raise ValueError("the largest nlist exceeds the number of base vectors")
-    if config.train_size is not None and config.train_size > len(dataset.vectors):
-        raise ValueError("train_size exceeds the number of base vectors")
+    value_errors.validate_benchmark_size(dataset, config)
     workload = build_workload(
         dataset, seed=config.seed, validation_fraction=config.validation_fraction,
         targets=config.selectivity_targets, queries_per_case=config.queries_per_case,
     )
-    if not workload.validation or not workload.test:
-        raise ValueError("need at least one feasible query in each of the validation and test splits")
+    value_errors.validate_benchmark_splits(workload)
     validation_ids = {case.query_index for case in workload.validation}
     test_ids = {case.query_index for case in workload.test}
-    if not validation_ids.isdisjoint(test_ids):
-        raise RuntimeError("validation and test queries overlap")
+    value_errors.validate_disjoint_query_ids(validation_ids, test_ids)
 
     queries, builds, calibration, policies = [], [], [], []
     rng = np.random.default_rng(config.seed)
@@ -484,7 +450,7 @@ def run_benchmark(dataset: Dataset, config: BenchmarkConfig) -> BenchmarkResult:
         started = perf_counter_ns()
         index = IVFIndex(
             dataset.vectors, dataset.attributes, nlist=nlist, bins=config.histogram_bins,
-            metric=dataset.metric, seed=config.seed, training_size=config.train_size,
+            seed=config.seed, training_size=config.train_size,
         )
         build_ms = (perf_counter_ns() - started) / 1e6
         builds.append(IndexBuild(
@@ -509,8 +475,7 @@ def run_benchmark(dataset: Dataset, config: BenchmarkConfig) -> BenchmarkResult:
             ]
             calibration.extend(measurements)
             eligible = [row for row in measurements if row.post_recall is not None]
-            if not eligible:
-                raise ValueError("validation queries have no feasible neighbors for planner calibration")
+            value_errors.validate_eligible_calibration(eligible)
             global_policy = fit_global(
                 [row.observation(use_local=False) for row in eligible], config.target_recall,
             )
@@ -530,7 +495,8 @@ def run_benchmark(dataset: Dataset, config: BenchmarkConfig) -> BenchmarkResult:
 
     metadata = {
         "dataset": dataset.name,
-        "metric": dataset.metric,
+        "metric": "cosine",
+        "index_backend": "faiss.IndexIVFFlat",
         "provenance": dataset.provenance,
         "vectors": len(dataset.vectors),
         "dimension": dataset.vectors.shape[1],

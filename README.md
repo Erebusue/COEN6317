@@ -6,7 +6,7 @@ The [code walkthrough](docs/README.md) traces one query end to end and explains 
 
 ## Reproduce the presentation results
 
-Run from the repository root on a machine with Bash, Python 3.14, and a Faiss CPU wheel. The first run downloads public dataset slices, so it needs internet access, either `curl` or `wget`, and roughly 3 GB of free disk space. Allow several minutes for the benchmarks after the download. The recorded run used Python 3.14.4.
+Run from the repository root on a machine with Bash, Python 3.14, and a Faiss CPU wheel. The first run downloads public dataset slices, so it needs internet access, either `curl` or `wget`, and roughly 3 GB of free disk space. The recorded run used Python 3.14.4 and took about eight minutes with the datasets already prepared.
 
 ```bash
 python3.14 -m venv .venv
@@ -15,7 +15,7 @@ python -m pip install -c scripts/proposal-study-constraints.txt -e '.[public-dat
 bash scripts/reproduce_proposal_study.sh
 ```
 
-The runner prepares YFCC10M, YouTube-8M, and LAION-400M at their pilot sizes and at 100,000 base vectors. Each larger subset retains its original base rows and 200 query vectors. For each family it runs the four methods at both sizes with 100 IVF candidates, then repeats the 100,000-vector run with 500 candidates. It uses seed 42, one CPU thread, three timing repetitions, 32 and 64 lists, and 4 and 16 probes.
+The runner prepares YFCC10M, YouTube-8M, and LAION-400M at their pilot sizes and at 100,000 base vectors. Each larger subset retains its original base rows and 200 query vectors. For each family it runs the four methods at both sizes with 100 IVF candidates, then repeats the 100,000-vector run with 500 candidates. It uses cosine distance for every dataset, seed 42, one CPU thread, three timing repetitions, 32 and 64 lists, and 4 and 16 probes.
 
 | Path | Contents |
 | --- | --- |
@@ -49,11 +49,11 @@ python -m pip install -e '.[public-data]'
 bash scripts/reproduce_pilot.sh
 ```
 
-The pilot uses YFCC10M, YouTube-8M, and LAION-400M. The script reuses prepared NPZ files in `pilot/data/` and writes measurements to `pilot/results/`. Pass a different directory to prepare a fresh set of inputs and results. Preparing YouTube-8M shards requires `curl`.
+The pilot uses cosine distance on YFCC10M, YouTube-8M, and LAION-400M. The script reuses prepared NPZ files in `pilot/data/` and writes measurements to `pilot/results/`. Pass a different directory to prepare a fresh set of inputs and results. Preparing YouTube-8M shards requires `curl`.
 
 ## Implementation
 
-`index.py` uses Faiss to train centroids and assign vectors to lists. The Python implementation stores full-precision vectors contiguously by list and implements exact pre-filtering, IVF candidate scoring, top-k, and result filtering. The supported metrics are squared Euclidean and cosine distance. By default centroid training samples up to 256 rows per list. Filters support categorical equality, integer tag membership, inclusive numeric ranges with optional bounds, and conjunctions.
+`index.py` uses Faiss `IndexIVFFlat` to train centroids, assign rows to lists, and store full-precision vectors under their original row IDs. Exact pre-filtering selects matching rows and runs Faiss exact search on those vectors. IVF post-filtering uses Faiss to probe and scan the selected lists, then applies the predicate to the highest-ranked candidates. Both paths use cosine distance and Faiss’s ranking for tied scores. By default centroid training samples up to 256 rows per list. Filters support categorical equality, integer tag membership, inclusive numeric ranges with optional bounds, and conjunctions.
 
 `attributes.py` keeps sparse categorical counts and configurable numeric histograms globally and per list. The range estimator interpolates within populated bins. For conjunctions it multiplies marginal probabilities within each scope. The local estimate is a size-weighted average of the probed lists. Local estimates can be inaccurate when attributes remain correlated inside a list or when a narrow range cuts through a coarse bin.
 
@@ -74,7 +74,7 @@ from filtered_ann.datasets import load_dataset
 from filtered_ann.index import IVFIndex
 
 sample = load_dataset("pilot/data/yfcc.npz")
-index = IVFIndex(sample.vectors, sample.attributes, nlist=32, metric=sample.metric)
+index = IVFIndex(sample.vectors, sample.attributes, nlist=32)
 tags = sample.attributes.multilabel["tag"]
 tag = tags.labels[tags.counts.argmax()].item()
 predicate = (Equality("tag", tag),)
@@ -94,7 +94,7 @@ print(answer.ids, answer.distances)
 
 YFCC uses official BigANN query vectors and generates predicates from its base tags. YouTube-8M and LAION use seeded disjoint base and query samples from aligned source rows. Each export's `metadata.json` records the sampled prefix or shards and the preparation procedure. Workload prevalence and performance can change with sample composition, dataset size, and hardware.
 
-Each prepared dataset is an `.npz` with dense `vectors` and `queries` matrices of the same dimensionality. Use `cat__FIELD` for scalar categories, `num__FIELD` for numeric metadata, and `tags__FIELD__indptr` and `tags__FIELD__indices` for sparse nonnegative integer labels. All metadata aligns with the base rows. Optional scalar keys are `name`, `metric` (`l2` or `cosine`), and `provenance` (a JSON object encoded as a string). See `Dataset` and `save_dataset` in `filtered_ann/datasets.py` for the Python API.
+Each prepared dataset is an `.npz` with dense `vectors` and `queries` matrices of the same dimensionality. Use `cat__FIELD` for scalar categories, `num__FIELD` for numeric metadata, and `tags__FIELD__indptr` and `tags__FIELD__indices` for sparse nonnegative integer labels. All metadata aligns with the base rows. Optional scalar keys are `name` and `provenance` (a JSON object encoded as a string). The loader accepts older archives with a `metric` key, and the benchmark records cosine in `metadata.json`. See `Dataset` and `save_dataset` in `filtered_ann/datasets.py` for the Python API.
 
 ## Evaluation outputs
 
@@ -109,11 +109,11 @@ The benchmark targets 50%, 10%, 1%, 0.1%, and 0.01% global selectivity using fea
 | `policies.json` | Learned thresholds and validation results |
 | `metadata.json` | Dataset provenance, split counts, configuration, software versions, and workload coverage |
 
-Index memory reports retained array storage and sparse buffers. Python object overhead, transient memory, and process RSS are outside that measure. Latency includes planning and retrieval, while evaluation and CSV generation take place outside the timed query. See `PILOT.md` for the measured results from the included run.
+Index memory reports the logical bytes for vectors, centroids, IDs, the Faiss direct map, list sizes, and metadata and statistics buffers. Allocation overhead, transient buffers, and process RSS are outside that measure. Exact pre-filtering temporarily retrieves the matching vectors. Latency includes planning and retrieval, while evaluation and CSV generation take place outside the timed query. The current cosine pilot measurements are included in the [presentation reference](reference/proposal-study/README.md). [PILOT.md](PILOT.md) describes the original pilot.
 
 ## Quick YFCC demo
 
-On GitHub, open **Actions → Filtered ANN demo → Run workflow**. The workflow downloads 10,000 YFCC10M vectors and 20 official queries, runs all four methods, and publishes the summary and the `filtered-ann-demo-results` artifact.
+On GitHub, open **Actions → Filtered ANN demo → Run workflow**. The workflow downloads 10,000 YFCC10M vectors and 20 official queries, runs all four methods with cosine distance, and publishes the summary and the `filtered-ann-demo-results` artifact.
 
 To run the same benchmark locally after installing the project in your Python environment, use these commands from the repository root.
 

@@ -10,17 +10,17 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.9570000000000001,
-      "validation_mean_latency_ns": 1463179.81,
+      "validation_mean_latency_ns": 1284749.1666666667,
       "validation_post_fraction": 0.3333333333333333,
       "target_recall": 0.9
     },
     "local_adaptive": {
       "global_threshold": 0.01596844181459566,
-      "local_threshold": 0.019175046872336798,
+      "local_threshold": 0.013497536945812807,
       "minimum_expected_matches": 0.0,
-      "validation_recall": 0.9213333333333332,
-      "validation_mean_latency_ns": 1520452.7033333334,
-      "validation_post_fraction": 0.38666666666666666,
+      "validation_recall": 0.905,
+      "validation_mean_latency_ns": 1297406.64,
+      "validation_post_fraction": 0.4033333333333333,
       "target_recall": 0.9
     }
   },
@@ -35,7 +35,7 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 1.0,
-      "validation_mean_latency_ns": 2998183.55,
+      "validation_mean_latency_ns": 2602157.0633333335,
       "validation_post_fraction": 0.2,
       "target_recall": 0.9
     },
@@ -44,7 +44,7 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 1.0,
-      "validation_mean_latency_ns": 3115649.51,
+      "validation_mean_latency_ns": 2705527.546666667,
       "validation_post_fraction": 0.2,
       "target_recall": 0.9
     }
@@ -60,17 +60,17 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.9486666666666668,
-      "validation_mean_latency_ns": 1117005.4866666666,
+      "validation_mean_latency_ns": 1037605.7633333333,
       "validation_post_fraction": 0.3333333333333333,
       "target_recall": 0.9
     },
     "local_adaptive": {
-      "global_threshold": 0.012711978936505192,
+      "global_threshold": 0.010726155111897447,
       "local_threshold": 0.020741782387062754,
       "minimum_expected_matches": 0.0,
-      "validation_recall": 0.907,
-      "validation_mean_latency_ns": 1127372.7266666666,
-      "validation_post_fraction": 0.39666666666666667,
+      "validation_recall": 0.9016666666666666,
+      "validation_mean_latency_ns": 1015901.3366666667,
+      "validation_post_fraction": 0.4033333333333333,
       "target_recall": 0.9
     }
   },
@@ -85,17 +85,17 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.9636666666666668,
-      "validation_mean_latency_ns": 2136436.26,
+      "validation_mean_latency_ns": 1758440.4933333334,
       "validation_post_fraction": 0.3333333333333333,
       "target_recall": 0.9
     },
     "local_adaptive": {
-      "global_threshold": 0.05768103021807407,
-      "local_threshold": 0.0,
+      "global_threshold": 0.0,
+      "local_threshold": 0.04978952453246843,
       "minimum_expected_matches": 0.0,
-      "validation_recall": 0.9636666666666668,
-      "validation_mean_latency_ns": 2249586.5233333334,
-      "validation_post_fraction": 0.3333333333333333,
+      "validation_recall": 0.9483333333333334,
+      "validation_mean_latency_ns": 1844090.84,
+      "validation_post_fraction": 0.36,
       "target_recall": 0.9
     }
   }

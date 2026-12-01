@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from scipy.sparse import csr_matrix, vstack
 
+from filtered_ann import value_errors
 from filtered_ann.attributes import Attributes, MultiLabels
 from filtered_ann.datasets import Dataset, load_dataset, save_dataset
 
@@ -19,16 +20,14 @@ SEED = 42
 
 def load_subset(path: Path, base_size: int) -> Dataset:
     dataset = load_dataset(path)
-    if len(dataset.vectors) != base_size or len(dataset.queries) != QUERY_COUNT:
-        raise ValueError(f"{path} must contain {base_size:,} base vectors and {QUERY_COUNT} queries")
+    value_errors.validate_subset_size(dataset, path, base_size, QUERY_COUNT)
     return dataset
 
 
 def reconstruct_split(dataset: Dataset) -> tuple[np.ndarray, np.ndarray]:
     """Recover the source-row positions assigned by dataset_from_rows."""
     source_rows = len(dataset.vectors) + len(dataset.queries)
-    if dataset.provenance.get("source_rows") != source_rows or dataset.provenance.get("split_seed") != SEED:
-        raise ValueError(f"{dataset.name} requires a complete source split with seed {SEED}")
+    value_errors.validate_split_seed(dataset, source_rows, SEED)
     order = np.random.default_rng(SEED).choice(source_rows, size=source_rows, replace=False)
     return np.sort(order[QUERY_COUNT:]), order[:QUERY_COUNT]
 
@@ -45,16 +44,14 @@ def extend(small: Dataset, small_path: Path, candidate: Dataset) -> Dataset:
     source_prefix_size = len(small_base) + len(small_queries)
     extra_start = int(np.searchsorted(candidate_base, source_prefix_size))
     extra_stop = extra_start + EXPANDED_SIZE - len(small_base)
-    if extra_stop > len(candidate_base):
-        raise ValueError(f"{candidate.name} has too few candidate rows beyond the pilot prefix")
+    value_errors.validate_candidate_length(candidate.name, extra_stop, len(candidate_base))
 
     # Reassemble only the original source prefix to verify both sides of the pilot split.
     original_source = np.empty((source_prefix_size, candidate.vectors.shape[1]), dtype=np.float32)
     original_source[candidate_base[:extra_start]] = candidate.vectors[:extra_start]
     query_in_prefix = candidate_queries < source_prefix_size
     original_source[candidate_queries[query_in_prefix]] = candidate.queries[query_in_prefix]
-    np.testing.assert_array_equal(original_source[small_base], small.vectors, err_msg=str(small_path))
-    np.testing.assert_array_equal(original_source[small_queries], small.queries, err_msg=str(small_path))
+    value_errors.verify_reconstructed_prefix(original_source, small_base, small_queries, small, small_path)
 
     extra = slice(extra_start, extra_stop)
     tags = {}
@@ -98,33 +95,8 @@ def extend(small: Dataset, small_path: Path, candidate: Dataset) -> Dataset:
         vectors=np.concatenate((small.vectors, candidate.vectors[extra])),
         queries=small.queries,
         attributes=attributes,
-        metric=small.metric,
         provenance=provenance,
     )
-
-
-def verify_prefix(small: Dataset, expanded: Dataset, output: Path) -> None:
-    """Check the held-out queries, vectors, and metadata needed for a paired study."""
-    if expanded.name != small.name or expanded.metric != small.metric:
-        raise ValueError(f"{output} must match the pilot dataset name and metric")
-    prefix_size = len(small.vectors)
-    np.testing.assert_array_equal(expanded.vectors[:prefix_size], small.vectors, err_msg=str(output))
-    np.testing.assert_array_equal(expanded.queries, small.queries, err_msg=str(output))
-    for kind in ("categorical", "numerical", "multilabel"):
-        pilot_columns = getattr(small.attributes, kind)
-        expanded_columns = getattr(expanded.attributes, kind)
-        if pilot_columns.keys() != expanded_columns.keys():
-            raise ValueError(f"{output} must match the pilot {kind} fields")
-        for name, column in pilot_columns.items():
-            expanded_column = expanded_columns[name]
-            context = f"{output}: {kind} field {name!r}"
-            if kind == "multilabel":
-                offsets, indices = column.row_arrays()
-                expanded_offsets, expanded_indices = expanded_column.row_arrays()
-                np.testing.assert_array_equal(expanded_offsets[:prefix_size + 1], offsets, err_msg=context)
-                np.testing.assert_array_equal(expanded_indices[:len(indices)], indices, err_msg=context)
-            else:
-                np.testing.assert_array_equal(expanded_column[:prefix_size], column, err_msg=context)
 
 
 def main() -> None:
@@ -139,11 +111,11 @@ def main() -> None:
         small = load_subset(small_path, pilot_size)
         if family == "yfcc" or (output.is_file() and output.stat().st_size > 0):
             expanded = load_subset(output, EXPANDED_SIZE)
-            verify_prefix(small, expanded, output)
+            value_errors.verify_study_prefix(small, expanded, output)
         else:
             candidate = load_subset(args.data_dir / f"{family}-candidate.npz", CANDIDATE_SIZE)
             expanded = extend(small, small_path, candidate)
-            verify_prefix(small, expanded, output)
+            value_errors.verify_study_prefix(small, expanded, output)
             save_dataset(expanded, output)
         print(f"{family}: verified {pilot_size:,} original base vectors and {QUERY_COUNT} queries in {output}")
 

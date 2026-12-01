@@ -12,6 +12,7 @@ from typing import Any, Sequence
 import numpy as np
 from scipy.sparse import csr_matrix
 
+from . import value_errors
 from .attributes import Attributes
 
 
@@ -21,24 +22,12 @@ class Dataset:
     vectors: np.ndarray
     queries: np.ndarray
     attributes: Attributes
-    metric: str = "l2"
     provenance: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         vectors = np.ascontiguousarray(self.vectors, dtype=np.float32)
         queries = np.ascontiguousarray(self.queries, dtype=np.float32)
-        if vectors.ndim != 2 or min(vectors.shape) == 0:
-            raise ValueError("vectors must be a nonempty matrix")
-        if queries.ndim != 2 or not len(queries) or queries.shape[1] != vectors.shape[1]:
-            raise ValueError("queries must be a nonempty matrix with the same dimension as vectors")
-        if self.attributes.size != len(vectors):
-            raise ValueError("attributes must have one row for every vector")
-        if not np.isfinite(vectors).all() or not np.isfinite(queries).all():
-            raise ValueError("vectors and queries must contain finite values")
-        if self.metric not in {"l2", "cosine"}:
-            raise ValueError("metric must be l2 or cosine")
-        if not self.name:
-            raise ValueError("name must be nonempty")
+        value_errors.validate_dataset(vectors, queries, self.attributes, self.name)
         object.__setattr__(self, "vectors", vectors)
         object.__setattr__(self, "queries", queries)
 
@@ -47,7 +36,6 @@ def save_dataset(dataset: Dataset, path: str | Path) -> None:
     """Write a prepared dataset as an NPZ that needs no pickled objects."""
     arrays = {
         "name": np.asarray(dataset.name),
-        "metric": np.asarray(dataset.metric),
         "provenance": np.asarray(json.dumps(dataset.provenance, sort_keys=True)),
         "vectors": dataset.vectors,
         "queries": dataset.queries,
@@ -84,24 +72,20 @@ def load_dataset(path: str | Path) -> Dataset:
         for key in archive.files:
             if key.startswith("tags__"):
                 name, separator, component = key[6:].rpartition("__")
-                if not name or not separator or component not in {"indptr", "indices"}:
-                    raise ValueError(f"invalid multilabel array name {key!r}")
+                value_errors.validate_tag_key(key, name, separator, component)
                 multilabel.setdefault(name, {})[component] = archive[key]
         tag_columns = {}
         for name, parts in multilabel.items():
-            if set(parts) != {"indptr", "indices"}:
-                raise ValueError(f"multilabel field {name!r} needs both indptr and indices")
+            value_errors.validate_tag_parts(name, parts)
             tag_columns[name] = parts["indptr"], parts["indices"]
 
         provenance = json.loads(archive["provenance"].item()) if "provenance" in archive else {}
-        if not isinstance(provenance, dict):
-            raise ValueError("provenance must be a JSON object")
+        value_errors.validate_provenance(provenance)
         return Dataset(
             name=str(archive["name"].item()) if "name" in archive else source.stem,
             vectors=vectors,
             queries=archive["queries"],
             attributes=Attributes(categorical, numerical, tag_columns, size=len(vectors)),
-            metric=str(archive["metric"].item()) if "metric" in archive else "l2",
             provenance=provenance,
         )
 
@@ -113,17 +97,13 @@ def dataset_from_rows(
     n_queries: int = 200,
     n_vectors: int | None = None,
     seed: int = 42,
-    metric: str = "l2",
     provenance: dict[str, Any] | None = None,
 ) -> Dataset:
     """Sample disjoint query and database rows from aligned source data."""
     n_rows = len(vectors)
     if n_vectors is None:
         n_vectors = n_rows - n_queries
-    if attributes.size != n_rows:
-        raise ValueError("source vectors and attributes must have the same number of rows")
-    if n_queries < 1 or n_vectors < 1 or n_queries + n_vectors > n_rows:
-        raise ValueError(f"need {n_vectors} base rows and {n_queries} query rows, but have {n_rows}")
+    value_errors.validate_source_split(attributes, n_rows, n_vectors, n_queries)
 
     rng = np.random.default_rng(seed)
     rows = rng.choice(n_rows, size=n_queries + n_vectors, replace=False)
@@ -148,7 +128,6 @@ def dataset_from_rows(
         vectors=vectors[base_rows],
         queries=vectors[query_rows],
         attributes=base_attributes,
-        metric=metric,
         provenance={**(provenance or {}), "split_seed": seed, "source_rows": n_rows},
     )
 
@@ -162,8 +141,7 @@ def youtube8m_dataset(
     except ImportError as error:
         raise ImportError("YouTube-8M preparation requires tfrecord>=1.14.7") from error
 
-    if not shards or min(n_vectors, n_queries) < 1:
-        raise ValueError("provide labeled shards and positive base and query sizes")
+    value_errors.validate_youtube8m_request(shards, n_vectors, n_queries)
     total_rows = n_vectors + n_queries
     vectors = np.empty((total_rows, 1152), dtype=np.float32)
     audio_norm = np.empty(total_rows, dtype=np.float32)
@@ -177,8 +155,7 @@ def youtube8m_dataset(
         used_shards.append(shard.name)
         compression = "gzip" if shard.suffix == ".gz" else None
         for video in tfrecord_loader(str(shard), None, compression_type=compression):
-            if not {"id", "mean_rgb", "mean_audio", "labels"} <= video.keys():
-                raise ValueError(f"{shard} must contain labeled video-level YouTube-8M records")
+            value_errors.validate_youtube8m_record(shard, video)
             video_id = video["id"]
             if video_id in video_ids:
                 continue
@@ -196,15 +173,14 @@ def youtube8m_dataset(
         if len(video_ids) == total_rows:
             break
 
-    if len(video_ids) != total_rows:
-        raise ValueError(f"need {total_rows} distinct videos, but found {len(video_ids)}")
+    value_errors.validate_youtube8m_count(video_ids, total_rows)
     attributes = Attributes(
         numerical={"audio_norm": audio_norm, "label_count": label_counts},
         multilabel={"label": (np.asarray(indptr), np.asarray(label_indices, dtype=np.int64))},
         size=total_rows,
     )
     return dataset_from_rows(
-        "youtube-8m", vectors, attributes, n_queries, n_vectors, seed, "cosine",
+        "youtube-8m", vectors, attributes, n_queries, n_vectors, seed,
         provenance={
             "source": "https://storage.googleapis.com/youtube8m-ml/2/video/",
             "shards": used_shards,

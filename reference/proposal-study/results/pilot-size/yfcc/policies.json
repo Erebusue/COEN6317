@@ -9,8 +9,8 @@
       "global_threshold": 0.095,
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
-      "validation_recall": 0.915,
-      "validation_mean_latency_ns": 294621.26,
+      "validation_recall": 0.9179999999999999,
+      "validation_mean_latency_ns": 182898.51,
       "validation_post_fraction": 0.4,
       "target_recall": 0.9
     },
@@ -18,8 +18,8 @@
       "global_threshold": 0.095,
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
-      "validation_recall": 0.915,
-      "validation_mean_latency_ns": 373313.53,
+      "validation_recall": 0.9179999999999999,
+      "validation_mean_latency_ns": 269121.5,
       "validation_post_fraction": 0.4,
       "target_recall": 0.9
     }
@@ -35,7 +35,7 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.995,
-      "validation_mean_latency_ns": 585403.04,
+      "validation_mean_latency_ns": 313159.67,
       "validation_post_fraction": 0.2,
       "target_recall": 0.9
     },
@@ -44,7 +44,7 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.995,
-      "validation_mean_latency_ns": 673580.43,
+      "validation_mean_latency_ns": 410214.37,
       "validation_post_fraction": 0.2,
       "target_recall": 0.9
     }
@@ -59,8 +59,8 @@
       "global_threshold": 0.095,
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
-      "validation_recall": 0.9009999999999999,
-      "validation_mean_latency_ns": 205206.79,
+      "validation_recall": 0.902,
+      "validation_mean_latency_ns": 148396.61,
       "validation_post_fraction": 0.4,
       "target_recall": 0.9
     },
@@ -68,8 +68,8 @@
       "global_threshold": 0.095,
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
-      "validation_recall": 0.9009999999999999,
-      "validation_mean_latency_ns": 286448.76,
+      "validation_recall": 0.902,
+      "validation_mean_latency_ns": 237560.84,
       "validation_post_fraction": 0.4,
       "target_recall": 0.9
     }
@@ -81,21 +81,21 @@
     "validation_cases": 100,
     "calibration_cases": 100,
     "global_adaptive": {
-      "global_threshold": 0.3378,
+      "global_threshold": 0.095,
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
-      "validation_recall": 0.991,
-      "validation_mean_latency_ns": 440670.26,
-      "validation_post_fraction": 0.2,
+      "validation_recall": 0.939,
+      "validation_mean_latency_ns": 239808.17,
+      "validation_post_fraction": 0.4,
       "target_recall": 0.9
     },
     "local_adaptive": {
-      "global_threshold": 0.3378,
+      "global_threshold": 0.095,
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
-      "validation_recall": 0.991,
-      "validation_mean_latency_ns": 531440.67,
-      "validation_post_fraction": 0.2,
+      "validation_recall": 0.939,
+      "validation_mean_latency_ns": 330791.58,
+      "validation_post_fraction": 0.4,
       "target_recall": 0.9
     }
   }

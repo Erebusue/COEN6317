@@ -7,6 +7,8 @@ from typing import Literal
 
 import numpy as np
 
+from . import value_errors
+
 Strategy = Literal["pre_exact", "ivf_post"]
 
 
@@ -54,10 +56,7 @@ def _thresholds(values: np.ndarray, limit: int) -> np.ndarray:
 def _fit(
     observations: Sequence[Observation], target_recall: float, k: int | None
 ) -> RoutingPolicy:
-    if not observations:
-        raise ValueError("provide at least one validation observation")
-    if not 0 <= target_recall <= 1:
-        raise ValueError("target_recall must be between 0 and 1")
+    value_errors.validate_fit_request(observations, target_recall)
 
     global_sel, local_sel, expected, pre_ns, post_ns, post_recall = np.asarray(
         [
@@ -73,14 +72,7 @@ def _fit(
         ],
         dtype=np.float64,
     ).T
-    fractions = np.stack((global_sel, local_sel, post_recall))
-    if (
-        not np.isfinite(fractions).all()
-        or np.any((fractions < 0) | (fractions > 1))
-        or not np.isfinite([expected, pre_ns, post_ns]).all()
-        or np.any(np.stack((expected, pre_ns, post_ns)) < 0)
-    ):
-        raise ValueError("validation requires finite selectivities, counts, latencies, and recalls")
+    value_errors.validate_fit_observations(global_sel, local_sel, post_recall, expected, pre_ns, post_ns)
 
     # Above one is the explicit exact-only rule. It is feasible for any recall target.
     global_grid = [*_thresholds(global_sel, 32), 2.0]
@@ -115,6 +107,5 @@ def fit_local(
     observations: Sequence[Observation], target_recall: float, *, k: int
 ) -> RoutingPolicy:
     """Fit thresholds on global selectivity, local selectivity, and expected local matches."""
-    if k <= 0:
-        raise ValueError("k must be positive")
+    value_errors.validate_local_k(k)
     return _fit(observations, target_recall, k=k)

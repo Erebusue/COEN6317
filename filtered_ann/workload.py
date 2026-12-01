@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from . import value_errors
 from .attributes import Attributes, Equality, Predicate, Range
 
 if TYPE_CHECKING:
@@ -239,22 +240,14 @@ def build_workload(
     skipped if its nearest candidate differs from the target by over a factor
     of two. The recorded nearest rate exposes that shortfall to the benchmark.
     """
-    if not 0 < validation_fraction < 1:
-        raise ValueError("validation_fraction must be between zero and one")
-    if queries_per_case is not None and queries_per_case < 1:
-        raise ValueError("queries_per_case must be positive")
-    if not targets or len(set(targets)) != len(targets) or any(not 0 < rate <= 1 for rate in targets):
-        raise ValueError("targets must contain unique rates between zero and one")
-    if len(dataset.queries) < 2:
-        raise ValueError("the workload needs at least two held-out query vectors")
+    value_errors.validate_workload_inputs(dataset, validation_fraction, targets, queries_per_case)
 
     rng = np.random.default_rng(seed)
     indices = rng.permutation(len(dataset.queries))
     split = max(1, min(len(indices) - 1, round(len(indices) * validation_fraction)))
     validation_indices, test_indices = indices[:split], indices[split:]
     attributes = dataset.attributes
-    if not attributes.size:
-        raise ValueError("the workload needs database rows with metadata")
+    value_errors.validate_base_metadata(attributes)
 
     labels = _label_columns(attributes)
     values = [
@@ -299,6 +292,5 @@ def build_workload(
                 )
             )
 
-    if not validation or not test:
-        raise ValueError("no metadata predicates meet the requested selectivity targets")
+    value_errors.validate_feasible_strata(validation, test)
     return Workload(tuple(validation), tuple(test), tuple(strata))

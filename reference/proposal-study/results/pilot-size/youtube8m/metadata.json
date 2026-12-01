@@ -1,6 +1,7 @@
 {
   "dataset": "youtube-8m",
   "metric": "cosine",
+  "index_backend": "faiss.IndexIVFFlat",
   "provenance": {
     "selection": "first unique videos in sorted shard order, then seeded holdout",
     "shards": [
@@ -223,15 +224,6 @@
   "faiss_threads": 1,
   "threadpools": [
     {
-      "user_api": "blas",
-      "internal_api": "openblas",
-      "num_threads": 1,
-      "prefix": "libscipy_openblas",
-      "version": "0.3.34.237.2",
-      "threading_layer": "pthreads",
-      "architecture": "Haswell"
-    },
-    {
       "user_api": "openmp",
       "internal_api": "openmp",
       "num_threads": 1,
@@ -245,6 +237,15 @@
       "prefix": "libopenblas",
       "version": "0.3.15",
       "threading_layer": "openmp",
+      "architecture": "Haswell"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "version": "0.3.34.237.2",
+      "threading_layer": "pthreads",
       "architecture": "Haswell"
     }
   ],

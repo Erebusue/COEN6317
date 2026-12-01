@@ -1,0 +1,69 @@
+# Agent change log
+
+This log records agent-assisted work on the TechTurtles project. Commit links identify where changes landed, including when a team member committed work prepared by an agent. Local experiments and generated materials are labeled separately. Each future agent change should get a dated entry with the purpose, affected files, and verification.
+
+## November 30, 2026
+
+### Probe helper readability
+
+Renamed the private probe helper to `_closest_lists` and used Faiss's ID-only `assign` method. Named the query batch and the returned list IDs. Verified identical IDs and ordering for 2,400 probe calls across the three datasets and updated the walkthrough. [Index implementation](../filtered_ann/index.py)
+
+### Faiss IVF storage and search
+
+Delegated IVF training, storage, centroid lookup, and top-k candidate scanning to Faiss. Exact pre-filtering now calls Faiss on vectors selected by the metadata predicate. The planner uses row memberships from Faiss to construct the same per-list metadata summaries and can supply its already selected lists to IVF search. Benchmark counters use the number of exact matches scored or Faiss's per-search distance count. Removed the custom heap, packing maps, and external-ID option. Updated the README and walkthrough. [Index implementation](../filtered_ann/index.py)
+
+Verified exact and IVF scores against independent cosine calculations, including reused probes and concurrent searches. Reran all nine study configurations across 95,040 held-out trials. Distance counts matched in all 23,760 fixed-IVF trials. Mean fixed-IVF Recall@10 changed by at most 0.001 due to differences at the ranking cutoff in YFCC10M and LAION-400M. Updated the recorded measurements, policies, and figures. [Presentation reference](../reference/proposal-study/README.md)
+
+### Cosine-only implementation
+
+Removed squared L2 and the distance selector from the index, Python benchmark configuration, and CLI. Index builds always normalize vectors and train spherical centroids. Prepared datasets store vectors, metadata, and provenance, and the loader accepts earlier archives as inputs to cosine search. Updated the runner and walkthrough. Verified matching cosine rankings and 264 benchmark trials under fixed timing inputs across the three datasets. The preparation runner verified that the cached expanded subsets still match their pilot prefixes.
+
+### Cosine distance across all three datasets
+
+Reran YFCC10M with both distances at the pilot and 100,000-vector sizes, including the 500-candidate configuration. Across 28,800 timed trials, the fixed IVF Recall@10 difference between the two metrics stayed within one percentage point for each configuration. Every YFCC planner configuration met the 0.90 held-out target with both metrics. At 100,000 vectors with 32 lists, four probes, and 100 candidates, the cosine planners routed 40% of cases to IVF and reached 0.926 recall.
+
+Set cosine as the default for index builds and benchmarks, and selected it explicitly in the presentation runner. Recorded the search metric in benchmark metadata. Updated the README and walkthrough. [Reproduction instructions](../README.md#reproduce-the-presentation-results)
+
+Regenerated all nine study runs and four figures with cosine. Verified 95,040 held-out trials and refreshed the compact presentation reference. [Recorded cosine measurements](../reference/proposal-study/README.md)
+
+### Shared Python validation
+
+Collected the Python value checks and related consistency checks in [value_errors.py](../filtered_ann/value_errors.py). Each section is named after the file that calls those helpers. Updated the affected source chapters and added a validation chapter organized by calling file. Compared 40 error cases and verified matching result tables and fitted policies across 264 trials on YFCC10M, YouTube-8M, and LAION-400M with fixed timing inputs. Also verified that the cached study subsets still match their pilot prefixes and query vectors. [Validation chapter](Code_Walkthrough.html#filtered-ann-value-errors-py)
+
+### IVF input validation
+
+Moved the input checks and vector preparation into named helpers at the end of [index.py](../filtered_ann/index.py) to make the constructor and search paths easier to read. Updated the walkthrough to match. Compared 60 search results and 35 invalid-input cases with the previous implementation, including squared L2, cosine, external IDs, and precomputed probes.
+
+Moved those helpers into the private `_index_inputs.py` module so the search flow could be read separately. Verified that 60 search results and 24 validation errors matched the prior version. The shared validation refactor above moved these helpers to `value_errors.py`.
+
+### Heap-based candidate selection
+
+Changed the original index's top-k helper to use a bounded heap and updated its chapter in the [code walkthrough](Code_Walkthrough.html). The heap kept the worst retained candidate at its root and broke equal distances by original row ID. The same helper selected centroids, exact results, and the IVF candidate pool before filtering. Verified 2,000 ranking comparisons against the previous implementation and a full sort, then ran a smoke benchmark on each of the three datasets. The original November 28 measurements used the earlier NumPy selection.
+
+### Change log
+
+Added this log and linked it from the documentation index. The synced checkout includes the team’s [three-dataset cleanup](https://github.com/Erebusue/COEN6317/commit/8748b00) and [CLI walkthrough corrections](https://github.com/Erebusue/COEN6317/commit/e6f9bb7). Those are team changes. The cleanup replaced the synthetic GitHub demo with a small YFCC10M run and removed the old GloVe and Cohere runs and converters.
+
+## November 28, 2026
+
+### Presentation study reproduction
+
+Added scripts to prepare matched pilot-size and 100,000-vector subsets of YFCC10M, YouTube-8M, and LAION-400M, run the nine benchmarks, and generate the comparison table and four figures. Documented setup and included pinned dependencies and a compact snapshot of the recorded presentation measurements. Verified the full workflow across 95,040 trials. The rebuilt vectors, queries, and metadata matched the original inputs, and the fixed search baselines reproduced the recorded recall and distance counts. [Reproduction instructions](../README.md#reproduce-the-presentation-results) · [Recorded measurements](../reference/proposal-study/README.md) · [Commit](https://github.com/Erebusue/COEN6317/commit/0978325)
+
+### GitHub walkthrough and local merge
+
+Published the line-by-line HTML walkthrough, a documentation index, and a README link. Checked the numbered excerpts against the code at the time of publication. Later prepared a local merge with the reproduction commit and resolved the README conflict by keeping both the walkthrough link and the reproduction instructions. The team completed the merge. [Walkthrough commit](https://github.com/Erebusue/COEN6317/commit/5b0ef72) · [Merge commit](https://github.com/Erebusue/COEN6317/commit/e025f38)
+
+## November 27, 2026
+
+### Environment and dataset preparation
+
+Set up the local Python environment, ran the original synthetic demo, and prepared public dataset subsets. Focused the expanded study on YFCC10M, YouTube-8M, and LAION-400M after the team narrowed the scope. Built 100,000-vector subsets that preserved each dataset’s original base rows, metadata, and 200 query vectors. Ran the pilot-size and expanded comparisons, including the 100- and 500-candidate IVF runs.
+
+### Analysis and local guides
+
+Audited the implementation and experimental results against the proposal and course description. Created a results report with four figures, a shorter guide for modifying the code, and the original line-by-line HTML walkthrough. The local study outputs are in `pilot/proposal-scale/`. Generated reports and guides are under `results/`. The tracked walkthrough and compact recorded measurements are linked from the [documentation index](README.md).
+
+### Readability refactor and real-data pilot
+
+Changed benchmark record construction to use named fields and separated compound predicate endpoint adjustment from numeric range selection. Verified identical exports over 2,304 before-and-after trials with controlled timing inputs and identical results for 7,000 randomized range comparisons. Updated the pilot runner and summary to cover the three proposal datasets and removed the old synthetic pilot outputs. Verified the real-data runner across 31,680 trials. The later team cleanup replaced the remaining synthetic development demo with YFCC10M. [Pilot summary](../PILOT.md) · [Commit](https://github.com/Erebusue/COEN6317/commit/272b7fa)

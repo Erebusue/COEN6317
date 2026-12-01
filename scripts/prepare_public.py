@@ -6,12 +6,12 @@ import argparse
 from contextlib import ExitStack
 import io
 from pathlib import Path
-import re
 from urllib.request import Request, urlopen
 
 import numpy as np
 from scipy.sparse import csr_matrix
 
+from filtered_ann import value_errors
 from filtered_ann.attributes import Attributes
 from filtered_ann.datasets import Dataset, dataset_from_rows, save_dataset
 
@@ -36,19 +36,12 @@ class RangeFile(io.RawIOBase):
             self.url, headers={"Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"}
         )
         with urlopen(request, timeout=45) as response:
-            content_range = response.headers.get("Content-Range", "")
-            match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", content_range)
-            if response.status != 206 or match is None:
-                raise OSError(f"The host did not honor a byte-range request for {self.url}")
-            received_start, received_end, length = map(int, match.groups())
-            if (received_start, received_end) != (start, end) or (
-                self.length is not None and length != self.length
-            ):
-                raise OSError(f"Unexpected Content-Range {content_range!r} for {self.url}")
-            self.length = length
+            self.length = value_errors.range_source_length(
+                response.status, response.headers.get("Content-Range", ""),
+                (start, end), self.length, self.url,
+            )
             data = response.read(size + 1)
-            if len(data) != size:
-                raise OSError(f"Incomplete byte range for {self.url}")
+            value_errors.validate_range_length(data, size, self.url)
             return data
 
     def readable(self) -> bool:
@@ -65,10 +58,7 @@ class RangeFile(io.RawIOBase):
             offset += self.position
         elif whence == io.SEEK_END:
             offset += self.length
-        elif whence != io.SEEK_SET:
-            raise ValueError(f"Invalid seek mode {whence}")
-        if offset < 0:
-            raise ValueError("Cannot seek to a negative byte offset")
+        value_errors.validate_seek(offset, whence)
         self.position = offset
         return self.position
 
@@ -97,34 +87,26 @@ def read_array(stream, offset: int, count: int, dtype) -> np.ndarray:
     dtype = np.dtype(dtype)
     stream.seek(offset)
     raw = stream.read(count * dtype.itemsize)
-    if len(raw) != count * dtype.itemsize:
-        raise ValueError(f"Expected {count} values at byte offset {offset}")
+    value_errors.validate_array_read(raw, count, dtype.itemsize, offset)
     return np.frombuffer(raw, dtype=dtype)
-
-
-def validate_rows(offset: int, count: int, total: int) -> None:
-    if offset < 0 or count <= 0 or offset + count > total:
-        raise ValueError(f"Row slice [{offset}, {offset + count}) exceeds {total} available rows")
 
 
 def read_u8bin(stream, start: int, count: int) -> tuple[np.ndarray, int]:
     rows, dimension = (int(value) for value in read_array(stream, 0, 2, "<u4"))
-    validate_rows(start, count, rows)
+    value_errors.validate_source_rows(start, count, rows)
     values = read_array(stream, 8 + start * dimension, count * dimension, "u1")
     return values.reshape(count, dimension), rows
 
 
 def read_spmat(stream, start: int, count: int) -> tuple[csr_matrix, int]:
     rows, columns, nnz = (int(value) for value in read_array(stream, 0, 3, "<i8"))
-    validate_rows(start, count, rows)
+    value_errors.validate_source_rows(start, count, rows)
     indptr = read_array(stream, 24 + 8 * start, count + 1, "<i8")
     first, last = int(indptr[0]), int(indptr[-1])
-    if first < 0 or last > nnz or (np.diff(indptr) < 0).any():
-        raise ValueError("Invalid row pointers in YFCC metadata")
+    value_errors.validate_yfcc_offsets(indptr, first, last, nnz)
     index_offset = 24 + 8 * (rows + 1) + 4 * first
     indices = read_array(stream, index_offset, last - first, "<i4")
-    if ((indices < 0) | (indices >= columns)).any():
-        raise ValueError("Invalid label IDs in YFCC metadata")
+    value_errors.validate_yfcc_label_ids(indices, columns)
     presence = np.ones(indices.size, dtype=np.bool_)
     return csr_matrix((presence, indices, indptr - first), shape=(count, columns)), rows
 
@@ -141,14 +123,12 @@ def prepare_yfcc(args) -> Dataset:
         tags, metadata_rows = read_spmat(metadata, args.start_row, args.vectors)
         queries, _ = read_u8bin(query, 0, args.queries)
 
-    if metadata_rows != source_rows or vectors.shape[1] != queries.shape[1]:
-        raise ValueError("YFCC vectors, CSR metadata, and public queries are incompatible")
+    value_errors.validate_yfcc_alignment(metadata_rows, source_rows, vectors, queries)
     return Dataset(
         name="YFCC10M",
         vectors=vectors.astype(np.float32),
         queries=queries.astype(np.float32),
         attributes=Attributes(multilabel={"tag": tags}, size=args.vectors),
-        metric="l2",
         provenance={
             "family": "YFCC",
             "publication": "https://github.com/harsha-simhadri/big-ann-benchmarks/blob/main/neurips23/README.md",
@@ -165,13 +145,11 @@ def prepare_yfcc(args) -> Dataset:
 def read_npy_rows(stream, start: int, count: int) -> tuple[np.ndarray, int]:
     header = io.BufferedReader(stream) if isinstance(stream, RangeFile) else stream
     # The LAION shards use NumPy's v1.0 format and a C-order matrix of float16 vectors.
-    if np.lib.format.read_magic(header) != (1, 0):
-        raise ValueError("Expected a NumPy version 1.0 embeddings file")
+    value_errors.validate_npy_version(np.lib.format.read_magic(header))
     shape, fortran_order, dtype = np.lib.format.read_array_header_1_0(header)
-    if len(shape) != 2 or fortran_order or dtype.kind != "f":
-        raise ValueError("Expected a row-major, two-dimensional float embedding matrix")
+    value_errors.validate_npy_embeddings(shape, fortran_order, dtype)
     rows, dimension = shape
-    validate_rows(start, count, rows)
+    value_errors.validate_source_rows(start, count, rows)
     offset = header.tell() + start * dimension * dtype.itemsize
     if header is not stream:
         header.detach()
@@ -195,7 +173,7 @@ def read_laion_metadata(stream, start: int, count: int) -> tuple[Attributes, int
     columns = [*categorical_columns, *numerical_columns]
     parquet = pq.ParquetFile(stream, pre_buffer=False)
     total = parquet.metadata.num_rows
-    validate_rows(start, count, total)
+    value_errors.validate_source_rows(start, count, total)
     stop = start + count
     tables = []
     position = 0
@@ -228,8 +206,7 @@ def prepare_laion(args) -> Dataset:
         vectors, source_rows = read_npy_rows(base, args.start_row, count)
     with open_source(metadata_url, args.source_directory) as metadata:
         attributes, metadata_rows = read_laion_metadata(metadata, args.start_row, count)
-    if metadata_rows != source_rows:
-        raise ValueError("The LAION metadata and embedding shards have different row counts")
+    value_errors.validate_laion_alignment(metadata_rows, source_rows)
 
     return dataset_from_rows(
         name="LAION-400M",
@@ -238,7 +215,6 @@ def prepare_laion(args) -> Dataset:
         n_queries=args.queries,
         n_vectors=args.vectors,
         seed=args.seed,
-        metric="cosine",
         provenance={
             "family": "LAION",
             "publication": "https://laion.ai/blog/laion-400-open-dataset/",
@@ -266,10 +242,7 @@ def main() -> None:
     subcommands.choices["laion"].add_argument("--seed", type=int, default=42)
     subcommands.choices["laion"].add_argument("--shard", type=int, default=0)
     args = parser.parse_args()
-    if args.vectors < 1 or args.queries < 1 or args.start_row < 0:
-        parser.error("Provide positive vector and query counts and a nonnegative start row")
-    if args.dataset == "laion" and args.shard < 0:
-        parser.error("Provide a nonnegative LAION shard")
+    value_errors.validate_public_cli(parser, args)
 
     dataset = args.prepare(args)
     args.output.parent.mkdir(parents=True, exist_ok=True)

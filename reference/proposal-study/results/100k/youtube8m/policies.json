@@ -10,7 +10,7 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.9373076923076923,
-      "validation_mean_latency_ns": 2212548.3192307693,
+      "validation_mean_latency_ns": 1925017.0076923077,
       "validation_post_fraction": 0.18461538461538463,
       "target_recall": 0.9
     },
@@ -19,7 +19,7 @@
       "local_threshold": 0.009351099436076787,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.9057692307692308,
-      "validation_mean_latency_ns": 1970842.0461538462,
+      "validation_mean_latency_ns": 1629581.7807692308,
       "validation_post_fraction": 0.25769230769230766,
       "target_recall": 0.9
     }
@@ -35,7 +35,7 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.9961538461538462,
-      "validation_mean_latency_ns": 3619607.75,
+      "validation_mean_latency_ns": 3215512.542307692,
       "validation_post_fraction": 0.07692307692307693,
       "target_recall": 0.9
     },
@@ -44,7 +44,7 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.9961538461538462,
-      "validation_mean_latency_ns": 3753484.553846154,
+      "validation_mean_latency_ns": 3350950.096153846,
       "validation_post_fraction": 0.07692307692307693,
       "target_recall": 0.9
     }
@@ -60,7 +60,7 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.9353846153846154,
-      "validation_mean_latency_ns": 1818430.0961538462,
+      "validation_mean_latency_ns": 1670215.146153846,
       "validation_post_fraction": 0.18461538461538463,
       "target_recall": 0.9
     },
@@ -69,7 +69,7 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 80.0,
       "validation_recall": 0.9053846153846155,
-      "validation_mean_latency_ns": 1467652.4961538462,
+      "validation_mean_latency_ns": 1301416.1115384616,
       "validation_post_fraction": 0.25384615384615383,
       "target_recall": 0.9
     }
@@ -85,7 +85,7 @@
       "local_threshold": 0.0,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.9476923076923077,
-      "validation_mean_latency_ns": 2919598.7769230767,
+      "validation_mean_latency_ns": 2506908.4153846153,
       "validation_post_fraction": 0.18461538461538463,
       "target_recall": 0.9
     },
@@ -94,7 +94,7 @@
       "local_threshold": 0.010683445103646987,
       "minimum_expected_matches": 0.0,
       "validation_recall": 0.9003846153846154,
-      "validation_mean_latency_ns": 2988880.046153846,
+      "validation_mean_latency_ns": 2425873.0038461536,
       "validation_post_fraction": 0.25769230769230766,
       "target_recall": 0.9
     }
