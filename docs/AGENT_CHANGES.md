@@ -2,6 +2,49 @@
 
 This log records agent-assisted work on the TechTurtles project. Commit links identify where changes landed, including when a team member committed work prepared by an agent. Local experiments and generated materials are labeled separately. Each future agent change should get a dated entry with the purpose, affected files, and verification.
 
+## December 1, 2026
+
+### Benchmark and planner checks
+
+Grouped calibration and held-out search result checks, calibration row eligibility, and planner input and output checks in `value_errors.py`. Updated the walkthrough. Verified 2,640 matching held-out trials, policies, and run metadata across the three datasets with fixed timing inputs. Verified the rejection paths and ran the YFCC10M CLI smoke benchmark. [Validation code](../filtered_ann/value_errors.py)
+
+### Workload split checks
+
+Combined the split checks and distinct query counts in `value_errors.validate_benchmark_splits` so the benchmark calls one helper. Updated the walkthrough and verified both error paths, the reported counts, and 132 matching held-out trials across the three datasets with fixed timing inputs. [Split validation](../filtered_ann/value_errors.py)
+
+### Benchmark timing simplification
+
+Combined the two IVF calls used during calibration and grouped timings and results by search path. Used the existing `RoutingPolicy` type for both planners. Verified matching exports across 2,376 before-and-after trials with deterministic timing inputs and updated the walkthrough. [Benchmark code](../filtered_ann/benchmark.py)
+
+### Benchmark reading order
+
+Moved the benchmark entry point, calibration, and held-out evaluation ahead of the measurement records and reporting helpers. Updated the walkthrough to match. Verified identical definition bodies and ran 264 smoke-test trials across the three datasets. [Benchmark code](../filtered_ann/benchmark.py)
+
+### Attributes reading order
+
+Moved exact metadata matching and the global and local estimates ahead of the sparse tag, category count, and histogram helpers. Updated the walkthrough to match the new order. Verified identical definition bodies and ran 264 smoke-test trials across the three datasets. [Attribute code](../filtered_ann/attributes.py)
+
+### Local scaling experiments
+
+The earlier 100,000-to-500,000-vector experiment covered YFCC10M, YouTube-8M, and LAION-400M with 64 lists and four or 16 probes. It verified 31,680 timed trials. At 500,000 vectors, global routing met 0.90 held-out Recall@10 in all six dataset and probe settings. Local routing met it in three.
+
+The follow-up compared 500,000 and one million vectors on YFCC10M and LAION-400M. It preserved the 500,000-vector prefix and used the same query–filter pairs, 64 lists, 16 probes, and 100 IVF candidates at both sizes. Each case was timed three times on one CPU thread. Verified 9,600 paired trials. LAION used shared, lossless integer category IDs at both sizes to control for the wide string buffers in the earlier experiment. At 500,000 vectors the encoding matched all 600 held-out planner decisions and their recall values.
+
+| Dataset | Base vectors | Exact p95 | Global p95 / Recall@10 | Local p95 / Recall@10 |
+| --- | ---: | ---: | ---: | ---: |
+| YFCC10M | 500,000 | 30.53 ms | 6.21 ms / 0.954 | 6.31 ms / 0.954 |
+| YFCC10M | 1,000,000 | 61.42 ms | 11.44 ms / 0.949 | 11.61 ms / 0.949 |
+| LAION-400M | 500,000 | 179.52 ms | 20.55 ms / 0.933 | 18.27 ms / 0.910 |
+| LAION-400M | 1,000,000 | 353.21 ms | 38.29 ms / 0.935 | 35.74 ms / 0.919 |
+
+Global selectivity captured most of the adaptive routing benefit at these settings. Both planners chose identical routes on YFCC10M. On LAION-400M, local routing met the 0.90 recall target and lowered p95 by about 11% at 500,000 vectors and 7% at one million, with a lower mean recall than global routing.
+
+Local CSVs are `pilot/larger-study/overview.csv`, `pilot/larger-study/planner-comparison.csv`, and `pilot/million-study/overview.csv`. Git ignores the `pilot/` directory.
+
+### Possible planner follow-up
+
+Test a local routing rule that uses a threshold on `local_selectivity - global_selectivity` in place of the raw local selectivity threshold. Keep the global threshold and expected local match count. Start with the matched LAION-400M workloads at 16 probes, fit the rules on the same validation cases, and compare the gap rule with the current local and global planners on the same held-out cases. Check whether the gap rule lowers p95 latency while reaching 0.90 Recall@10.
+
 ## November 30, 2026
 
 ### Probe helper readability

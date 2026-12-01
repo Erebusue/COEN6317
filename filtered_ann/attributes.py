@@ -37,11 +37,171 @@ class Range:
 Predicate = tuple[Equality | Range, ...]
 
 
-def _find_value(values: np.ndarray, value: int | str | bytes) -> int | None:
-    position = int(np.searchsorted(values, value))
-    if position < values.size and values[position] == value:
-        return position
-    return None
+class Attributes:
+    """Row-aligned scalar, numeric and sparse multilabel metadata."""
+
+    def __init__(
+        self,
+        categorical: Mapping[str, np.ndarray] | None = None,
+        numerical: Mapping[str, np.ndarray] | None = None,
+        multilabel: Mapping[str, sparse.csr_matrix | tuple[np.ndarray, np.ndarray]] | None = None,
+        size: int | None = None,
+    ) -> None:
+        self.categorical = {field: np.asarray(values) for field, values in (categorical or {}).items()}
+        self.numerical = {field: np.asarray(values) for field, values in (numerical or {}).items()}
+        self.multilabel = {field: MultiLabels(values) for field, values in (multilabel or {}).items()}
+        value_errors.validate_attribute_columns(self.categorical, self.numerical, self.multilabel)
+        for field, column in self.numerical.items():
+            value_errors.validate_numeric_column(field, column)
+            if column.dtype.kind == "f" and column.dtype.itemsize < 8:
+                # Keep range bounds on float64 precision during exact comparisons.
+                self.numerical[field] = column.astype(np.float64)
+
+        self.size = value_errors.attribute_row_count(self.categorical, self.numerical, self.multilabel, size)
+
+    def match(self, predicate: Predicate, rows: np.ndarray | None = None) -> np.ndarray:
+        """Return a mask in dataset row order, or in the order of the supplied row IDs."""
+        size = self.size
+        if rows is not None:
+            rows = np.asarray(rows)
+            value_errors.validate_metadata_rows(rows, size)
+            rows = rows.astype(np.intp, copy=False)
+            size = rows.size
+
+        mask = None
+        for clause in predicate:
+            if isinstance(clause, Equality):
+                if clause.field in self.multilabel:
+                    matches = self.multilabel[clause.field].match(clause.value, rows)
+                else:
+                    column = self.categorical[clause.field]
+                    values = column if rows is None else column[rows]
+                    matches = values == clause.value
+            elif isinstance(clause, Range):
+                column = self.numerical[clause.field]
+                values = column if rows is None else column[rows]
+                matches = np.isfinite(values)
+                if clause.low is not None:
+                    matches &= values >= clause.low
+                if clause.high is not None:
+                    matches &= values <= clause.high
+            else:
+                value_errors.invalid_predicate_clause()
+
+            if mask is None:
+                mask = matches
+            else:
+                np.logical_and(mask, matches, out=mask)
+        return np.ones(size, dtype=bool) if mask is None else mask
+
+    def __len__(self) -> int:
+        return self.size
+
+    @property
+    def memory_bytes(self) -> int:
+        scalar_columns = (*self.categorical.values(), *self.numerical.values())
+        return sum(column.nbytes for column in scalar_columns) + sum(
+            postings.memory_bytes for postings in self.multilabel.values()
+        )
+
+
+class AttributeStatistics:
+    """Global and IVF-list summaries with independence within each summary.
+
+    Categorical marginals are exact. Numeric marginals interpolate over the observed
+    range in each histogram bin. Distinct predicates are combined by multiplying their
+    marginals. Local estimates combine list probabilities weighted by list population.
+    """
+
+    def __init__(self, attributes: Attributes, assignments: np.ndarray, nlist: int, bins: int = 32) -> None:
+        assignments = value_errors.prepare_stat_assignments(assignments, attributes, nlist, bins)
+        self.list_sizes = np.bincount(assignments, minlength=nlist)
+        self._size = len(attributes)
+        self._multilabel = frozenset(attributes.multilabel)
+        self._categorical = {
+            field: _CategoricalSummary.from_scalar(values, assignments, nlist)
+            for field, values in attributes.categorical.items()
+        }
+        self._categorical.update(
+            (field, _CategoricalSummary.from_multilabel(postings, assignments, nlist))
+            for field, postings in attributes.multilabel.items()
+        )
+        self._numerical = {
+            field: _NumericHistogram.build(column, assignments, nlist, bins)
+            for field, column in attributes.numerical.items()
+        }
+
+    def estimate_global(self, predicate: Predicate) -> float:
+        """Estimate selectivity over all indexed vectors."""
+        terms = self._terms(predicate)
+        if terms is None or self._size == 0:
+            return 0.0
+        probability = 1.0
+        for clause in terms:
+            probability *= self._count(clause, None) / self._size
+        return float(probability)
+
+    def estimate_local(self, predicate: Predicate, lists: np.ndarray) -> float:
+        """Estimate selectivity over the vectors in the supplied IVF lists."""
+        lists = np.asarray(lists)
+        value_errors.validate_stat_lists(lists, self.list_sizes.size)
+        lists = np.unique(lists.astype(np.intp, copy=False))
+        terms = self._terms(predicate)
+        sizes = self.list_sizes[lists]
+        total = sizes.sum()
+        if terms is None or total == 0:
+            return 0.0
+        if len(terms) == 1:
+            return float(np.sum(self._count(terms[0], lists)) / total)
+        denominator = np.maximum(sizes, 1)
+        probabilities = np.ones(lists.size, dtype=np.float64)
+        for clause in terms:
+            probabilities *= self._count(clause, lists) / denominator
+        return float((probabilities @ sizes) / total)
+
+    @property
+    def memory_bytes(self) -> int:
+        """Bytes of array storage, including sparse matrix buffers."""
+        summaries = (*self._categorical.values(), *self._numerical.values())
+        return self.list_sizes.nbytes + sum(summary.memory_bytes for summary in summaries)
+
+    def _terms(self, predicate: Predicate) -> Predicate | None:
+        """Deduplicate clauses and combine repeated constraints on scalar fields."""
+        ranges: dict[str, Range] = {}
+        categories: dict[str, Equality] = {}
+        labels: dict[Equality, None] = {}
+        for clause in predicate:
+            if isinstance(clause, Range):
+                value_errors.validate_summary_field(clause.field, self._numerical)
+                previous = ranges.get(clause.field)
+                if previous is None:
+                    ranges[clause.field] = clause
+                    continue
+                low = max((value for value in (previous.low, clause.low) if value is not None), default=None)
+                high = min((value for value in (previous.high, clause.high) if value is not None), default=None)
+                if low is not None and high is not None and low > high:
+                    return None
+                ranges[clause.field] = Range(clause.field, low, high)
+            elif isinstance(clause, Equality):
+                value_errors.validate_summary_field(clause.field, self._categorical)
+                if clause.field in self._multilabel:
+                    labels[clause] = None
+                    continue
+                previous = categories.get(clause.field)
+                if previous is not None and previous.value != clause.value:
+                    return None
+                categories[clause.field] = clause
+            else:
+                value_errors.invalid_predicate_clause()
+        return (*categories.values(), *labels, *ranges.values())
+
+    def _count(self, clause: Equality | Range, lists: np.ndarray | None) -> int | float | np.ndarray:
+        if isinstance(clause, Equality):
+            return self._categorical[clause.field].count(clause.value, lists)
+        return self._numerical[clause.field].count(clause, lists)
+
+
+# Helpers for specific metadata types
 
 
 class MultiLabels:
@@ -102,74 +262,6 @@ class MultiLabels:
             return np.zeros(rows.size, dtype=bool)
         positions = np.searchsorted(postings, rows).clip(max=postings.size - 1)
         return postings[positions] == rows
-
-
-class Attributes:
-    """Row-aligned scalar, numeric and sparse multilabel metadata."""
-
-    def __init__(
-        self,
-        categorical: Mapping[str, np.ndarray] | None = None,
-        numerical: Mapping[str, np.ndarray] | None = None,
-        multilabel: Mapping[str, sparse.csr_matrix | tuple[np.ndarray, np.ndarray]] | None = None,
-        size: int | None = None,
-    ) -> None:
-        self.categorical = {field: np.asarray(values) for field, values in (categorical or {}).items()}
-        self.numerical = {field: np.asarray(values) for field, values in (numerical or {}).items()}
-        self.multilabel = {field: MultiLabels(values) for field, values in (multilabel or {}).items()}
-        value_errors.validate_attribute_columns(self.categorical, self.numerical, self.multilabel)
-        for field, column in self.numerical.items():
-            value_errors.validate_numeric_column(field, column)
-            if column.dtype.kind == "f" and column.dtype.itemsize < 8:
-                # Keep range bounds on float64 precision during exact comparisons.
-                self.numerical[field] = column.astype(np.float64)
-
-        self.size = value_errors.attribute_row_count(self.categorical, self.numerical, self.multilabel, size)
-
-    def __len__(self) -> int:
-        return self.size
-
-    @property
-    def memory_bytes(self) -> int:
-        scalar_columns = (*self.categorical.values(), *self.numerical.values())
-        return sum(column.nbytes for column in scalar_columns) + sum(
-            postings.memory_bytes for postings in self.multilabel.values()
-        )
-
-    def match(self, predicate: Predicate, rows: np.ndarray | None = None) -> np.ndarray:
-        """Return a mask in dataset row order, or in the order of the supplied row IDs."""
-        size = self.size
-        if rows is not None:
-            rows = np.asarray(rows)
-            value_errors.validate_metadata_rows(rows, size)
-            rows = rows.astype(np.intp, copy=False)
-            size = rows.size
-
-        mask = None
-        for clause in predicate:
-            if isinstance(clause, Equality):
-                if clause.field in self.multilabel:
-                    matches = self.multilabel[clause.field].match(clause.value, rows)
-                else:
-                    column = self.categorical[clause.field]
-                    values = column if rows is None else column[rows]
-                    matches = values == clause.value
-            elif isinstance(clause, Range):
-                column = self.numerical[clause.field]
-                values = column if rows is None else column[rows]
-                matches = np.isfinite(values)
-                if clause.low is not None:
-                    matches &= values >= clause.low
-                if clause.high is not None:
-                    matches &= values <= clause.high
-            else:
-                value_errors.invalid_predicate_clause()
-
-            if mask is None:
-                mask = matches
-            else:
-                np.logical_and(mask, matches, out=mask)
-        return np.ones(size, dtype=bool) if mask is None else mask
 
 
 @dataclass(frozen=True)
@@ -282,97 +374,8 @@ class _NumericHistogram:
         return counts @ weights
 
 
-class AttributeStatistics:
-    """Global and IVF-list summaries with independence within each summary.
-
-    Categorical marginals are exact. Numeric marginals interpolate over the observed
-    range in each histogram bin. Distinct predicates are combined by multiplying their
-    marginals. Local estimates combine list probabilities weighted by list population.
-    """
-
-    def __init__(self, attributes: Attributes, assignments: np.ndarray, nlist: int, bins: int = 32) -> None:
-        assignments = value_errors.prepare_stat_assignments(assignments, attributes, nlist, bins)
-        self.list_sizes = np.bincount(assignments, minlength=nlist)
-        self._size = len(attributes)
-        self._multilabel = frozenset(attributes.multilabel)
-        self._categorical = {
-            field: _CategoricalSummary.from_scalar(values, assignments, nlist)
-            for field, values in attributes.categorical.items()
-        }
-        self._categorical.update(
-            (field, _CategoricalSummary.from_multilabel(postings, assignments, nlist))
-            for field, postings in attributes.multilabel.items()
-        )
-        self._numerical = {
-            field: _NumericHistogram.build(column, assignments, nlist, bins)
-            for field, column in attributes.numerical.items()
-        }
-
-    @property
-    def memory_bytes(self) -> int:
-        """Bytes of array storage, including sparse matrix buffers."""
-        summaries = (*self._categorical.values(), *self._numerical.values())
-        return self.list_sizes.nbytes + sum(summary.memory_bytes for summary in summaries)
-
-    def _terms(self, predicate: Predicate) -> Predicate | None:
-        """Deduplicate clauses and combine repeated constraints on scalar fields."""
-        ranges: dict[str, Range] = {}
-        categories: dict[str, Equality] = {}
-        labels: dict[Equality, None] = {}
-        for clause in predicate:
-            if isinstance(clause, Range):
-                value_errors.validate_summary_field(clause.field, self._numerical)
-                previous = ranges.get(clause.field)
-                if previous is None:
-                    ranges[clause.field] = clause
-                    continue
-                low = max((value for value in (previous.low, clause.low) if value is not None), default=None)
-                high = min((value for value in (previous.high, clause.high) if value is not None), default=None)
-                if low is not None and high is not None and low > high:
-                    return None
-                ranges[clause.field] = Range(clause.field, low, high)
-            elif isinstance(clause, Equality):
-                value_errors.validate_summary_field(clause.field, self._categorical)
-                if clause.field in self._multilabel:
-                    labels[clause] = None
-                    continue
-                previous = categories.get(clause.field)
-                if previous is not None and previous.value != clause.value:
-                    return None
-                categories[clause.field] = clause
-            else:
-                value_errors.invalid_predicate_clause()
-        return (*categories.values(), *labels, *ranges.values())
-
-    def _count(self, clause: Equality | Range, lists: np.ndarray | None) -> int | float | np.ndarray:
-        if isinstance(clause, Equality):
-            return self._categorical[clause.field].count(clause.value, lists)
-        return self._numerical[clause.field].count(clause, lists)
-
-    def estimate_global(self, predicate: Predicate) -> float:
-        """Estimate selectivity over all indexed vectors."""
-        terms = self._terms(predicate)
-        if terms is None or self._size == 0:
-            return 0.0
-        probability = 1.0
-        for clause in terms:
-            probability *= self._count(clause, None) / self._size
-        return float(probability)
-
-    def estimate_local(self, predicate: Predicate, lists: np.ndarray) -> float:
-        """Estimate selectivity over the vectors in the supplied IVF lists."""
-        lists = np.asarray(lists)
-        value_errors.validate_stat_lists(lists, self.list_sizes.size)
-        lists = np.unique(lists.astype(np.intp, copy=False))
-        terms = self._terms(predicate)
-        sizes = self.list_sizes[lists]
-        total = sizes.sum()
-        if terms is None or total == 0:
-            return 0.0
-        if len(terms) == 1:
-            return float(np.sum(self._count(terms[0], lists)) / total)
-        denominator = np.maximum(sizes, 1)
-        probabilities = np.ones(lists.size, dtype=np.float64)
-        for clause in terms:
-            probabilities *= self._count(clause, lists) / denominator
-        return float((probabilities @ sizes) / total)
+def _find_value(values: np.ndarray, value: int | str | bytes) -> int | None:
+    position = int(np.searchsorted(values, value))
+    if position < values.size and values[position] == value:
+        return position
+    return None

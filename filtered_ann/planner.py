@@ -56,23 +56,8 @@ def _thresholds(values: np.ndarray, limit: int) -> np.ndarray:
 def _fit(
     observations: Sequence[Observation], target_recall: float, k: int | None
 ) -> RoutingPolicy:
-    value_errors.validate_fit_request(observations, target_recall)
-
-    global_sel, local_sel, expected, pre_ns, post_ns, post_recall = np.asarray(
-        [
-            (
-                row.global_selectivity,
-                row.local_selectivity,
-                row.expected_local_matches,
-                row.pre_latency_ns,
-                row.post_latency_ns,
-                row.post_recall,
-            )
-            for row in observations
-        ],
-        dtype=np.float64,
-    ).T
-    value_errors.validate_fit_observations(global_sel, local_sel, post_recall, expected, pre_ns, post_ns)
+    columns = value_errors.prepare_fit_observations(observations, target_recall)
+    global_sel, local_sel, expected, pre_ns, post_ns, post_recall = columns
 
     # Above one is the explicit exact-only rule. It is feasible for any recall target.
     global_grid = [*_thresholds(global_sel, 32), 2.0]
@@ -94,8 +79,7 @@ def _fit(
                 float(global_cutoff), float(local_cutoff), float(count_cutoff),
                 recall, latency, post_fraction, target_recall,
             )
-    assert winner is not None  # The exact-only policy always meets the target.
-    return winner
+    return value_errors.require_fitted_policy(winner)
 
 
 def fit_global(observations: Sequence[Observation], target_recall: float) -> RoutingPolicy:

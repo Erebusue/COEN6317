@@ -16,10 +16,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from .attributes import Attributes, MultiLabels
-    from .benchmark import BenchmarkConfig, CalibrationMeasurement
+    from .benchmark import BenchmarkConfig, CalibrationMeasurement, _TimedResult
     from .datasets import Dataset
     from .index import IVFIndex, SearchResult
-    from .planner import Observation
+    from .planner import Observation, RoutingPolicy
     from .workload import QueryCase, Workload
 
 
@@ -333,9 +333,34 @@ def validate_exact_count(index: IVFIndex, case: QueryCase, result: SearchResult,
         raise RuntimeError(f"query {case.query_index} exact search disagrees with the workload count")
 
 
-def validate_probe_reuse(case: QueryCase, post: SearchResult, post_with_probes: SearchResult) -> None:
+def validate_calibration_results(
+    index: IVFIndex,
+    case: QueryCase,
+    pre: SearchResult,
+    post: SearchResult,
+    post_with_probes: SearchResult,
+    k: int,
+) -> None:
+    validate_search_result(index, case, pre, k)
+    validate_exact_count(index, case, pre, k)
+    validate_search_result(index, case, post, k)
     if not np.array_equal(post.ids, post_with_probes.ids):
         raise RuntimeError(f"query {case.query_index} precomputed probes changed IVF results")
+
+
+def validate_test_results(
+    index: IVFIndex,
+    case: QueryCase,
+    results: Mapping[str, _TimedResult],
+    methods: Sequence[str],
+    k: int,
+) -> SearchResult:
+    """Check the results and return the exact result used as ground truth."""
+    truth = results["pre_exact"].result
+    validate_exact_count(index, case, truth, k)
+    for method in methods:
+        validate_search_result(index, case, results[method].result, k)
+    return truth
 
 
 def validate_benchmark_size(dataset: Dataset, config: BenchmarkConfig) -> None:
@@ -345,38 +370,50 @@ def validate_benchmark_size(dataset: Dataset, config: BenchmarkConfig) -> None:
         raise ValueError("train_size exceeds the number of base vectors")
 
 
-def validate_benchmark_splits(workload: Workload) -> None:
+def validate_benchmark_splits(workload: Workload) -> tuple[int, int]:
+    """Check both splits and return their distinct query counts."""
     if not workload.validation or not workload.test:
         raise ValueError("need at least one feasible query in each of the validation and test splits")
 
-
-def validate_disjoint_query_ids(validation_ids: set[int], test_ids: set[int]) -> None:
+    validation_ids = {case.query_index for case in workload.validation}
+    test_ids = {case.query_index for case in workload.test}
     if not validation_ids.isdisjoint(test_ids):
         raise RuntimeError("validation and test queries overlap")
+    return len(validation_ids), len(test_ids)
 
 
-def validate_eligible_calibration(eligible: Sequence[CalibrationMeasurement]) -> None:
+def eligible_calibration_rows(
+    measurements: Sequence[CalibrationMeasurement],
+) -> list[CalibrationMeasurement]:
+    eligible = [row for row in measurements if row.post_recall is not None]
     if not eligible:
         raise ValueError("validation queries have no feasible neighbors for planner calibration")
+    return eligible
 
 
 # filtered_ann/planner.py
 
-def validate_fit_request(observations: Sequence[Observation], target_recall: float) -> None:
+def prepare_fit_observations(
+    observations: Sequence[Observation], target_recall: float,
+) -> np.ndarray:
+    """Check calibration inputs and return one array per observation field."""
     if not observations:
         raise ValueError("provide at least one validation observation")
     if not 0 <= target_recall <= 1:
         raise ValueError("target_recall must be between 0 and 1")
 
-
-def validate_fit_observations(
-    global_sel: np.ndarray,
-    local_sel: np.ndarray,
-    post_recall: np.ndarray,
-    expected: np.ndarray,
-    pre_ns: np.ndarray,
-    post_ns: np.ndarray,
-) -> None:
+    columns = np.asarray([
+        (
+            row.global_selectivity,
+            row.local_selectivity,
+            row.expected_local_matches,
+            row.pre_latency_ns,
+            row.post_latency_ns,
+            row.post_recall,
+        )
+        for row in observations
+    ], dtype=np.float64).T
+    global_sel, local_sel, expected, pre_ns, post_ns, post_recall = columns
     fractions = np.stack((global_sel, local_sel, post_recall))
     if (
         not np.isfinite(fractions).all()
@@ -385,6 +422,12 @@ def validate_fit_observations(
         or np.any(np.stack((expected, pre_ns, post_ns)) < 0)
     ):
         raise ValueError("validation requires finite selectivities, counts, latencies, and recalls")
+    return columns
+
+
+def require_fitted_policy(policy: RoutingPolicy | None) -> RoutingPolicy:
+    assert policy is not None  # The exact-only policy always meets the target.
+    return policy
 
 
 def validate_local_k(k: int) -> None:
