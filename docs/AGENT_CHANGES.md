@@ -4,6 +4,40 @@ This log records agent-assisted work on the TechTurtles project. Commit links id
 
 ## December 3, 2026
 
+### Presentation handoff for another computer
+
+**Use the global-first staged results for the two results slides.** Commit `2575455` contains the PNGs, SVGs, archived CSVs, figure-generation script, and editable Draw.io diagrams. Start from the results gallery and use the files under `reference/staged-planner/`. Figures 08 and 09 summarize the same held-out workload. [Results gallery](../reference/staged-planner/FIGURES.md) · [System architecture](Staged_Architecture.drawio) · [Staged decision flow](Staged_Planner.drawio)
+
+#### Slide 1 — Tail latency by filter match rate
+
+Use **staged Figure 08**. The columns show YFCC10M (192D), LAION-400M (512D), and YouTube-8M (1,152D). The rows show p90 latency, p95 latency, and mean Recall@10 for exact pre-filtering, fixed IVF post-filtering, global-only, and staged. The x-axis groups filters by target match rates of 0.01%, 0.1%, 1%, 10%, and 50%. The latency axes are logarithmic. p90 is the time within which 90% of the measured runs finished, and p95 is the corresponding cutoff for 95%.
+
+At low match rates, exact pre-filtering can score a small set of matches and preserve recall. At higher match rates, it can be expensive to load and score all matches. In the YouTube-8M 10% group, global-only p95 was 9.19 ms at 80.83% recall and staged p95 was 8.47 ms at 70.67% recall. At 50%, both planners reached 84% recall on YouTube-8M. The 90% line marks the overall recall target, and individual groups can fall below it. [Figure 08 PNG](../reference/staged-planner/figures/08-tail-latency-and-recall-by-selectivity.png) · [Slide-ready SVG](../reference/staged-planner/figures/08-tail-latency-and-recall-by-selectivity.svg)
+
+#### Slide 2 — Recall and tail latency under shared settings
+
+Use **staged Figure 09**. Each point pools the same query and filter cases across all five target match rates for that dataset. The x-axis is mean Recall@10. The y-axes are p90 and p95 over the pooled timings. The shaded area marks overall recall of at least 90%.
+
+| Dataset | Global-only Recall@10, p90, p95 | Staged Recall@10, p90, p95 |
+| --- | --- | --- |
+| YFCC10M | 94.90%, 0.55 ms, 0.60 ms | 94.90%, 0.56 ms, 0.62 ms |
+| LAION-400M | 91.67%, 1.38 ms, 1.63 ms | 90.77%, 1.35 ms, 1.68 ms |
+| YouTube-8M | 94.35%, 7.95 ms, 8.55 ms | 91.42%, 2.25 ms, 8.05 ms |
+
+The headline is that staged cut YouTube-8M p90 by about 72% and stayed above the overall recall target. Global-only had 90 of 780 timings above 5 ms. Staged had 42 of 780, all from exact searches in the 10% target group. That dropped the slow share from 11.5% to 5.4%, so the p90 moved into the faster queries while p95 still included slow queries. Exact pre-filtering scored roughly 10,000 of the 1,152-dimensional vectors for those filters. Vector dimensionality is a plausible contributor to the cost, and the datasets also differ in their predicates and distribution across lists. [Figure 09 PNG](../reference/staged-planner/figures/09-shared-recall-latency-tradeoff.png) · [Slide-ready SVG](../reference/staged-planner/figures/09-shared-recall-latency-tradeoff.svg) · [Recorded numbers](../reference/staged-planner/timed-results.csv)
+
+#### Settings and discussion notes
+
+- Both figures use 100,000 **indexed vectors per dataset**, cosine similarity, Faiss `IndexIVFFlat`, 64 lists, four probes, `k=10`, `overfetch=50`, 32 histogram bins, seed 42, one CPU thread, and three timing repetitions. IVF retains one shortlist of up to 500 nearest candidates across the four lists before applying the filter. Exact pre-filtering first selects every matching row and then runs Faiss exact search.
+- Each dataset starts with 200 query vectors split into pools of 100 for validation and 100 for testing. The workload uses up to 20 query and filter pairs per predicate type and target rate in each pool. YFCC10M used 63 distinct validation vectors across 100 cases, LAION-400M used 97 across 300, and YouTube-8M used 96 across 260. The held-out cases were 100, 300, and 260 respectively, with disjoint validation and test query IDs. Filters come from the actual dataset attributes and are chosen by match count near the target. The measured match rate can vary within a target group. [Candidate cap and workload details](../reference/staged-planner/FIGURES.md#candidate-cap-and-validation-workload)
+- Staged fits the cutoffs by mean validation latency with a 92% validation recall floor. Global-only fits at 90%. Both are evaluated against a 90% held-out mean Recall@10 target. The staged rule estimates global selectivity first. It chooses exact search below the lower cutoff and IVF at or above the upper cutoff. Inside the band it estimates local selectivity and expected matches across the nearest IVF lists. The IVF path can reuse those lists. [Routing and fitted policies](../reference/staged-planner/README.md#query-routing)
+- The 12 timed configurations vary probe count and candidate cap on the 100k subsets. Staged reached 90% in 12/12, global-only in 11/12, and two-cutoff in 12/12. Staged checked local selectivity in 13.8% of query and filter cases across those settings. The geometric-mean p95 speedup over exact search was 7.47× for staged and 7.54× for global-only. On the 20-configuration recall replay, two-cutoff reached 90% in 20/20 and staged in 19/20. [Timed and replay comparisons](../reference/staged-planner/README.md#overall-comparison)
+- The separate scaling run also showed a YouTube-8M p90 improvement at 500k vectors, from 39.52 ms to 9.25 ms at 91.42% staged recall. At 1M LAION vectors, staged reached 89.03% recall and global-only reached 90.63%. This supports presenting selective local checks as useful for some workloads, with global-only a competitive baseline overall. [Scaling figure and table](../reference/staged-planner/FIGURES.md#fresh-scaling-measurements)
+
+#### What travels with the repository
+
+The staged figures regenerate on another machine using the checked-in CSVs and `scripts/plot_staged_results.py`. Verified that regenerating Figures 08 and 09 from an archive of the commit produced byte-identical PNGs. Use the committed PNG or SVG files for the presentation. The gallery includes the regeneration command and the pinned Python dependencies. The standard benchmark runner reproduces the two-cutoff study. The staged experiment was run as a follow-up, with its raw timing logs and experimental runners kept under the Git-ignored `pilot/planner-rule-confirmation/`, `pilot/planner-rule-study/`, and `pilot/staged-scaling/` directories. The archived summaries, fitted cutoffs, validation screen, and scaling settings are available in the committed staged results. [Regenerate staged figures](../reference/staged-planner/FIGURES.md#regenerate-from-the-saved-csvs) · [Archived staged artifacts](../reference/staged-planner/README.md)
+
 ### Presentation figures in the repository README
 
 Added a Figure 09 preview and a gallery link near the top of the README. The gallery displays Figures 08 and 09 and lists the full figure exports, IVF candidate cap, and recorded validation workload counts. [Presentation gallery](../reference/staged-planner/FIGURES.md)
