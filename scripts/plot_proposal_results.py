@@ -1,6 +1,7 @@
 """Export the three-dataset study's overall metrics and report figures."""
 
 import argparse
+from collections import defaultdict
 import csv
 import json
 from pathlib import Path
@@ -20,6 +21,8 @@ METHODS = {
     "two_cutoff": ("Two-cutoff planner", "#117A62"),
 }
 DEPTHS = {"100k": 100, "100k-overfetch50": 500}
+TAIL_RUN = "100k-overfetch50"
+TAIL_CSV = "latency-by-selectivity.csv"
 NLIST = 64
 NPROBE = 4
 SELECTIVITY_TARGETS = (0.5, 0.1, 0.01, 0.001, 0.0001)
@@ -159,6 +162,188 @@ def plot_selectivity(output, tables):
     fig.suptitle(f"100,000 vectors · {NLIST} lists · {NPROBE} probes", fontsize=10)
     fig.subplots_adjust(bottom=0.21, left=0.1, right=0.99, top=0.88)
     save_figure(fig, output, "02-selectivity")
+
+
+def selectivity_latency_rows(trials_root, tables, saved_rows=(), *, targets=None):
+    targets = sorted(SELECTIVITY_TARGETS) if targets is None else targets
+    settings = NLIST, NPROBE, DEPTHS[TAIL_RUN]
+    saved = {
+        (row["dataset"].casefold(), row["method"],
+         float(row["target_selectivity"]) if row.get("target_selectivity") else None): row
+        for row in saved_rows
+        if tuple(int(row[field]) for field in ("nlist", "nprobe", "candidate_cap")) == settings
+    }
+    rows = []
+    for family, name in DATASETS.items():
+        timings = defaultdict(list)
+        for trial in read_csv(trials_root / TAIL_RUN / family / "query_trials.csv"):
+            if (int(trial["nlist"]), int(trial["nprobe"])) == (NLIST, NPROBE):
+                # The original paired study called the proposed method fitted_bands.
+                method = "two_cutoff" if trial["method"] == "fitted_bands" else trial["method"]
+                elapsed = float(trial["latency_ms"])
+                timings[method, float(trial["target_selectivity"])].append(elapsed)
+                timings[method, None].append(elapsed)
+
+        for method in METHODS:
+            for target in targets:
+                summary = tables[TAIL_RUN, family].get((method, NLIST, NPROBE, target))
+                if summary is None:
+                    continue
+                key = name, method, target
+                count = int(summary["trials"])
+                samples = timings[method, target]
+                if len(samples) == count:
+                    p90, p95 = map(float, np.percentile(samples, [90, 95]))
+                else:
+                    # The repository snapshot keeps compact percentile rows beside its trial excerpts.
+                    cached = saved.get((name.casefold(), method, target))
+                    if cached is None or int(cached["trials"]) != count:
+                        raise ValueError(f"Need {count} timed trials or saved percentiles for {key}")
+                    p90, p95 = float(cached["p90_latency_ms"]), float(cached["p95_latency_ms"])
+                if not 0 < p90 <= p95 or not np.isclose(p95, float(summary["p95_latency_ms"]), rtol=0, atol=1e-9):
+                    raise ValueError(f"Latency percentiles disagree with the summary for {key}")
+                rows.append({
+                    "dataset": name, "nlist": NLIST, "nprobe": NPROBE, "candidate_cap": DEPTHS[TAIL_RUN],
+                    "method": method, "target_selectivity": target, "trials": count,
+                    "p90_latency_ms": p90, "p95_latency_ms": p95,
+                    "mean_filtered_recall": float(summary["mean_filtered_recall"] or "nan"),
+                })
+    return rows
+
+
+def plot_selectivity_comparison(output, rows, *, include_recall=False, selected_settings=None, mark_style="lines"):
+    targets = sorted(SELECTIVITY_TARGETS)
+    positions = np.arange(len(targets))
+    by_group = {(row["dataset"], row["method"], row["target_selectivity"]): row for row in rows}
+    bars = mark_style == "bars"
+    units = "ms" if bars else "ms, log scale"
+    recall_lower = {"bars": 0, "points": -0.055}.get(mark_style, -0.035)
+    metrics = [("p90_latency_ms", f"p90 ({units})"), ("p95_latency_ms", f"p95 ({units})")]
+    if include_recall:
+        metrics.append(("mean_filtered_recall", "Mean Recall@10"))
+    fig, axes = plt.subplots(
+        len(metrics), len(DATASETS), figsize=(10.6, 6.7 if include_recall else 5), sharex=True,
+        gridspec_kw={"wspace": 0.15, "hspace": 0.22},
+    )
+    line_styles = (("-", "o", 7.2), ("--", "s", 7), ("-.", "^", 5.6), ("-", "D", 3.8))
+    bar_width = 0.15
+    bar_offsets = 0.17 * (np.arange(len(METHODS)) - (len(METHODS) - 1) / 2)
+    labels = {"global_adaptive": "Global-only", "two_cutoff": "Two-cutoff (proposed)"}
+    first = axes[0, 0]
+    for ax, name in zip(axes[0], DATASETS.values()):
+        if selected_settings is None:
+            ax.set_title(name)
+        else:
+            settings = selected_settings[name]
+            ax.set_title(name, pad=17)
+            ax.text(
+                0.5, 1.035, f"{settings['vectors'] // 1000:,}k vectors · {settings['nlist']} lists · "
+                f"{settings['nprobe']} probes · {settings['candidate_cap']:,} candidates",
+                transform=ax.transAxes, ha="center", va="bottom", fontsize=8,
+            )
+    for (field, ylabel), row in zip(metrics, axes):
+        is_recall = field == "mean_filtered_recall"
+        shared_y = row[0] if is_recall else first
+        row[0].set_ylabel(ylabel)
+        for column, (ax, name) in enumerate(zip(row, DATASETS.values())):
+            if ax is not shared_y:
+                ax.sharey(shared_y)
+            ax.tick_params(labelleft=column == 0)
+            for (method, (label, color)), (line, marker, size), offset in zip(METHODS.items(), line_styles, bar_offsets):
+                values = [by_group.get((name, method, target), {}).get(field, np.nan) for target in targets]
+                label = labels.get(method, label)
+                if bars:
+                    ax.bar(positions + offset, values, color=color, width=bar_width, label=label)
+                elif mark_style == "points":
+                    ax.plot(positions, values, color=color, linestyle="none", marker=marker, markersize=size,
+                            markerfacecolor=color if method == "two_cutoff" else "none", label=label)
+                else:
+                    ax.plot(positions, values, color=color, linestyle=line, marker=marker,
+                            markersize=3.8, linewidth=1.5, label=label)
+            ax.grid(axis="y")
+            if is_recall:
+                ax.axhline(0.9, color="#64748B", linestyle=":", linewidth=0.9, zorder=1)
+        if is_recall:
+            shared_y.set(ylim=(recall_lower, 1.05), yticks=(0, 0.25, 0.5, 0.75, 0.9, 1))
+            shared_y.yaxis.set_major_formatter(PercentFormatter(1))
+
+    margin = 0.45 if bars else 0.22
+    first.set_xlim(positions[0] - margin, positions[-1] + margin)
+    first.set_xticks(positions, [f"{100 * target:g}%" for target in targets])
+    if bars:
+        first.set_ylim(bottom=0)
+        first.yaxis.set_major_locator(MaxNLocator(nbins=5))
+    else:
+        first.set_yscale("log")
+        label_log_ticks(first.yaxis)
+    first.minorticks_off()
+    fig.supxlabel("Target match rate", y=0.09 if include_recall else 0.115, fontsize=10)
+    fig.legend(*first.get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.5, 0.01),
+               ncol=4, frameon=False)
+    title = (f"100,000 vectors per dataset · {NLIST} lists · {NPROBE} probes · "
+             f"{DEPTHS[TAIL_RUN]} IVF candidates")
+    if selected_settings is not None:
+        title = "Validation-selected settings · Held-out measurements"
+    fig.suptitle(title, fontsize=10)
+    if selected_settings is not None:
+        fig.subplots_adjust(left=0.095, right=0.985, bottom=0.17, top=0.865)
+        save_figure(fig, output, "validation-selected-tradeoffs")
+    elif include_recall:
+        fig.subplots_adjust(left=0.095, right=0.985, bottom=0.17, top=0.9)
+        filename = "10-latency-recall-by-selectivity-bars" if bars else "08-tail-latency-and-recall-by-selectivity"
+        save_figure(fig, output, filename)
+    else:
+        fig.subplots_adjust(left=0.095, right=0.985, bottom=0.22, top=0.86)
+        save_figure(fig, output, "07-tail-latency-by-selectivity")
+
+
+def plot_shared_tradeoff(output, rows):
+    overall = {(row["dataset"], row["method"]): row for row in rows}
+    markers = {"pre_exact": ("o", 30), "ivf_post": ("s", 30),
+               "global_adaptive": ("^", 60), "two_cutoff": ("D", 23)}
+    labels = {"global_adaptive": "Global-only", "two_cutoff": "Two-cutoff (proposed)"}
+    target_color = "#65758B"
+    fig, axes = plt.subplots(2, 3, figsize=(10.6, 5), sharex=True, sharey=True,
+                             gridspec_kw={"wspace": 0.15, "hspace": 0.20})
+    for column, dataset in enumerate(DATASETS.values()):
+        axes[0, column].set_title(dataset)
+        for ax, percentile in zip(axes[:, column], (90, 95)):
+            field = f"p{percentile}_latency_ms"
+            ax.axvspan(0.9, 1.04, color="#DDEDE6", alpha=0.55, zorder=0)
+            ax.axvline(0.9, color=target_color, linestyle="--", linewidth=0.85, zorder=1)
+            ax.grid(axis="y")
+            for method, (label, color) in METHODS.items():
+                row = overall[dataset, method]
+                marker, size = markers[method]
+                ax.scatter(row["mean_filtered_recall"], row[field], color=color, marker=marker,
+                           s=size, facecolor="none" if method == "global_adaptive" else color,
+                           linewidth=1.2, label=labels.get(method, label), zorder=3)
+
+    # Label the main paired p90 comparison directly for a presentation audience.
+    for method, offset in (("global_adaptive", (-10, 4)), ("two_cutoff", (-10, -3))):
+        row = overall["YouTube-8M", method]
+        axes[0, 1].annotate(f"{row['p90_latency_ms']:.2f} ms",
+                            (row["mean_filtered_recall"], row["p90_latency_ms"]),
+                            xytext=offset, textcoords="offset points", ha="right", va="center",
+                            color=METHODS[method][1], fontsize=8, fontweight="bold")
+
+    first = axes[0, 0]
+    first.set(yscale="log", xlim=(0.0, 1.04))
+    first.set_xticks((0, 0.25, 0.5, 0.75, 1))
+    first.xaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+    label_log_ticks(first.yaxis)
+    first.minorticks_off()
+    axes[0, 0].set_ylabel("p90 (ms, log scale)")
+    axes[1, 0].set_ylabel("p95 (ms, log scale)")
+    fig.supxlabel("Overall mean Recall@10", y=0.115, fontsize=10)
+    handles, names = first.get_legend_handles_labels()
+    handles.append(Line2D([], [], color=target_color, linestyle="--", linewidth=0.85))
+    names.append("90% recall target")
+    fig.legend(handles, names, loc="lower center", bbox_to_anchor=(0.5, 0.01), ncol=5, frameon=False, fontsize=9)
+    fig.suptitle(f"100,000 vectors per dataset · {NLIST} lists · {NPROBE} probes · "
+                 f"{DEPTHS[TAIL_RUN]} IVF candidates", fontsize=10)
+    fig.subplots_adjust(left=0.095, right=0.985, bottom=0.22, top=0.86)
+    save_figure(fig, output, "09-shared-recall-latency-tradeoff")
 
 
 def youtube_selectivity_panels(table, field, height, *, monochrome=False):
@@ -360,12 +545,22 @@ def main():
     figures = output / "figures"
     results = args.study_dir / "results"
     tables, overview = read_summaries(results)
+    saved_latency = args.study_dir / TAIL_CSV
+    saved_overall = args.study_dir / "latency-percentiles.csv"
+    recorded = read_csv(saved_latency) if saved_latency.is_file() else []
+    if saved_overall.is_file():
+        recorded.extend({**row, "p90_latency_ms": row["p90_ms"], "p95_latency_ms": row["p95_ms"]}
+                        for row in read_csv(saved_overall))
+    percentiles = selectivity_latency_rows(results, tables, recorded, targets=(None, *sorted(SELECTIVITY_TARGETS)))
+    latency = [row for row in percentiles if row["target_selectivity"] is not None]
+    overall_latency = [row for row in percentiles if row["target_selectivity"] is None]
     figures.mkdir(parents=True, exist_ok=True)
 
-    with (output / "overview.csv").open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(overview[0]))
-        writer.writeheader()
-        writer.writerows(overview)
+    for name, rows in (("overview.csv", overview), (TAIL_CSV, latency)):
+        with (output / name).open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
 
     plt.switch_backend("Agg")
     with plt.rc_context(STYLE):
@@ -375,7 +570,11 @@ def main():
         plot_tradeoffs(figures, tables)
         plot_youtube_selectivity(figures, tables)
         plot_acm_youtube_selectivity(figures / "acm", tables)
-    print(f"Wrote {len(overview)} overall metric rows and eight figures to {output}")
+        plot_selectivity_comparison(figures, latency)
+        plot_selectivity_comparison(figures, latency, include_recall=True, mark_style="points")
+        plot_shared_tradeoff(figures, overall_latency)
+        plot_selectivity_comparison(figures, latency, include_recall=True, mark_style="bars")
+    print(f"Wrote {len(overview)} overall metric rows, {len(latency)} selectivity metric rows, and twelve figures to {output}")
 
 
 if __name__ == "__main__":

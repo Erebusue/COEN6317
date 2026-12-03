@@ -1,0 +1,255 @@
+{
+  "vectors": [
+    100000,
+    500000
+  ],
+  "lists": [
+    64,
+    128,
+    256
+  ],
+  "probes": [
+    4,
+    8,
+    16
+  ],
+  "candidate_caps": [
+    100,
+    500,
+    1000
+  ],
+  "selection": "Minimize the two-cutoff/global p95 ratio among settings where both reach 92% in grouped validation; also test the fastest validation global-only setting at the selected corpus size",
+  "workload": "Generate filters on the 100k prefix and reuse cases at both sizes; LAION categories are lossless integers",
+  "inputs": {
+    "yfcc": "larger-study/data/yfcc.npz",
+    "youtube8m": "larger-study/data/youtube8m.npz",
+    "laion": "million-study/data/laion-500k.npz"
+  },
+  "validation_recall_floor": 0.92,
+  "held_out_recall_target": 0.9,
+  "grouped_validation_folds": 5,
+  "workload_seed": 20261203,
+  "validation_cases_per_group": 12,
+  "held_out_cases_per_group": 20,
+  "benchmark": {
+    "nlists": [
+      32,
+      64
+    ],
+    "nprobes": [
+      4,
+      8,
+      16
+    ],
+    "k": 10,
+    "overfetch": 10,
+    "target_recall": 0.9,
+    "histogram_bins": 32,
+    "seed": 42,
+    "train_size": 16384,
+    "repetitions": 3,
+    "validation_fraction": 0.5,
+    "selectivity_targets": [
+      0.5,
+      0.1,
+      0.01,
+      0.001,
+      0.0001
+    ],
+    "queries_per_case": 20,
+    "two_cutoff_recall_floor": 0.92
+  },
+  "calibration_repetitions": 1,
+  "threads": 1,
+  "python": "3.14.4",
+  "numpy": "2.5.5",
+  "faiss": "1.16.0",
+  "selected": {
+    "YFCC10M": {
+      "matched": {
+        "dataset": "YFCC10M",
+        "vectors": 500000,
+        "nlist": 128,
+        "nprobe": 4,
+        "candidate_cap": 100,
+        "validation_cases": 60,
+        "local_ivf_fraction": 0.38333333333333336,
+        "global_cv_recall": 0.94,
+        "global_cv_p95_ms": 11.49130895,
+        "global_cv_p90_ms": 11.3059557,
+        "local_cv_recall": 0.9216666666666667,
+        "local_cv_p95_ms": 2.1454158999999717,
+        "local_cv_p90_ms": 1.5166868,
+        "global_policy": {
+          "global_threshold": 0.339254,
+          "validation_recall": 0.9633333333333333,
+          "validation_mean_latency_ns": 2916452.6666666665,
+          "validation_post_fraction": 0.2,
+          "target_recall": 0.92
+        },
+        "local_policy": {
+          "lower_local_threshold": 0.014144494689241772,
+          "upper_local_threshold": 0.0831151832460733,
+          "validation_recall": 0.9216666666666666,
+          "validation_mean_latency_ns": 1265508.6166666667,
+          "validation_post_fraction": 0.38333333333333336,
+          "target_recall": 0.92
+        }
+      },
+      "tuned_global": {
+        "dataset": "YFCC10M",
+        "vectors": 500000,
+        "nlist": 128,
+        "nprobe": 4,
+        "candidate_cap": 500,
+        "validation_cases": 60,
+        "local_ivf_fraction": 0.4166666666666667,
+        "global_cv_recall": 0.9383333333333332,
+        "global_cv_p95_ms": 1.43809915,
+        "global_cv_p90_ms": 1.4064789000000002,
+        "local_cv_recall": 0.9183333333333333,
+        "local_cv_p95_ms": 1.47832375,
+        "local_cv_p90_ms": 1.4608744,
+        "global_policy": {
+          "global_threshold": 0.097164,
+          "validation_recall": 0.9383333333333332,
+          "validation_mean_latency_ns": 805315.5833333334,
+          "validation_post_fraction": 0.4,
+          "target_recall": 0.92
+        },
+        "local_policy": {
+          "lower_local_threshold": 0.014144494689241772,
+          "upper_local_threshold": 0.07216408539137714,
+          "validation_recall": 0.9366666666666666,
+          "validation_mean_latency_ns": 896800.3166666667,
+          "validation_post_fraction": 0.4166666666666667,
+          "target_recall": 0.92
+        }
+      }
+    },
+    "YouTube-8M": {
+      "matched": {
+        "dataset": "youtube-8m",
+        "vectors": 100000,
+        "nlist": 256,
+        "nprobe": 16,
+        "candidate_cap": 1000,
+        "validation_cases": 156,
+        "local_ivf_fraction": 0.2948717948717949,
+        "global_cv_recall": 0.9506410256410257,
+        "global_cv_p95_ms": 7.78546725,
+        "global_cv_p90_ms": 2.250236,
+        "local_cv_recall": 0.9224358974358975,
+        "local_cv_p95_ms": 2.1693117500000003,
+        "local_cv_p90_ms": 2.0089724999999996,
+        "global_policy": {
+          "global_threshold": 0.0988445235912336,
+          "validation_recall": 0.9641025641025641,
+          "validation_mean_latency_ns": 1582524.8974358975,
+          "validation_post_fraction": 0.19230769230769232,
+          "target_recall": 0.92
+        },
+        "local_policy": {
+          "lower_local_threshold": 0.015976889413584574,
+          "upper_local_threshold": 0.018897364780525665,
+          "validation_recall": 0.9269230769230768,
+          "validation_mean_latency_ns": 1279260.3782051282,
+          "validation_post_fraction": 0.2948717948717949,
+          "target_recall": 0.92
+        }
+      },
+      "tuned_global": {
+        "dataset": "youtube-8m",
+        "vectors": 100000,
+        "nlist": 128,
+        "nprobe": 16,
+        "candidate_cap": 1000,
+        "validation_cases": 156,
+        "local_ivf_fraction": 0.27564102564102566,
+        "global_cv_recall": 0.9217948717948719,
+        "global_cv_p95_ms": 3.6730135,
+        "global_cv_p90_ms": 3.3123934999999998,
+        "local_cv_recall": 0.9237179487179489,
+        "local_cv_p95_ms": 3.8709355,
+        "local_cv_p90_ms": 3.462942,
+        "global_policy": {
+          "global_threshold": 0.0988445235912336,
+          "validation_recall": 0.9660256410256409,
+          "validation_mean_latency_ns": 1825374.6346153845,
+          "validation_post_fraction": 0.19230769230769232,
+          "target_recall": 0.92
+        },
+        "local_policy": {
+          "lower_local_threshold": 0.02054376050099282,
+          "upper_local_threshold": 0.036472963689953626,
+          "validation_recall": 0.9378205128205129,
+          "validation_mean_latency_ns": 1666308.1923076923,
+          "validation_post_fraction": 0.27564102564102566,
+          "target_recall": 0.92
+        }
+      }
+    },
+    "LAION-400M": {
+      "matched": {
+        "dataset": "LAION-400M",
+        "vectors": 100000,
+        "nlist": 256,
+        "nprobe": 8,
+        "candidate_cap": 100,
+        "validation_cases": 180,
+        "local_ivf_fraction": 0.36666666666666664,
+        "global_cv_recall": 0.9444444444444444,
+        "global_cv_p95_ms": 2.1058824499999997,
+        "global_cv_p90_ms": 0.729545,
+        "local_cv_recall": 0.9277777777777778,
+        "local_cv_p95_ms": 0.9195606499999776,
+        "local_cv_p90_ms": 0.8003738,
+        "global_policy": {
+          "global_threshold": 0.07255536082474227,
+          "validation_recall": 0.9427777777777778,
+          "validation_mean_latency_ns": 542477.3555555556,
+          "validation_post_fraction": 0.3333333333333333,
+          "target_recall": 0.92
+        },
+        "local_policy": {
+          "lower_local_threshold": 0.024259121888069952,
+          "upper_local_threshold": 0.045202489041315394,
+          "validation_recall": 0.926111111111111,
+          "validation_mean_latency_ns": 551326.9555555555,
+          "validation_post_fraction": 0.36666666666666664,
+          "target_recall": 0.92
+        }
+      },
+      "tuned_global": {
+        "dataset": "LAION-400M",
+        "vectors": 100000,
+        "nlist": 256,
+        "nprobe": 8,
+        "candidate_cap": 500,
+        "validation_cases": 180,
+        "local_ivf_fraction": 0.46111111111111114,
+        "global_cv_recall": 0.9372222222222222,
+        "global_cv_p95_ms": 0.72209775,
+        "global_cv_p90_ms": 0.6783304,
+        "local_cv_recall": 0.9255555555555557,
+        "local_cv_p95_ms": 0.7981725999999999,
+        "local_cv_p90_ms": 0.7407817,
+        "global_policy": {
+          "global_threshold": 0.017334326212412675,
+          "validation_recall": 0.9338888888888889,
+          "validation_mean_latency_ns": 413743.5,
+          "validation_post_fraction": 0.4166666666666667,
+          "target_recall": 0.92
+        },
+        "local_policy": {
+          "lower_local_threshold": 0.010150254471075723,
+          "upper_local_threshold": 0.014986824769433466,
+          "validation_recall": 0.9255555555555557,
+          "validation_mean_latency_ns": 487077.1277777778,
+          "validation_post_fraction": 0.46111111111111114,
+          "target_recall": 0.92
+        }
+      }
+    }
+  }
+}

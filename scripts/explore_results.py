@@ -41,6 +41,10 @@ FIGURE_NAMES = {
     "02-selectivity": "Performance by filter selectivity",
     "03-shortfalls-and-estimation": "Result shortfalls and selectivity estimates",
     "04-planner-tradeoffs": "Global and local planner trade-offs",
+    "07-tail-latency-by-selectivity": "p90 and p95 latency by filter selectivity",
+    "08-tail-latency-and-recall-by-selectivity": "p90, p95, and Recall@10 by filter selectivity",
+    "09-shared-recall-latency-tradeoff": "Overall recall and latency at shared settings",
+    "10-latency-recall-by-selectivity-bars": "Latency and recall by filter selectivity, grouped bars",
 }
 
 

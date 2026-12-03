@@ -2,6 +2,38 @@
 
 This log records agent-assisted work on the TechTurtles project. Commit links identify where changes landed, including when a team member committed work prepared by an agent. Local experiments and generated materials are labeled separately. Each future agent change should get a dated entry with the purpose, affected files, and verification.
 
+## December 3, 2026
+
+### Scaling and local selectivity costs
+
+Reran the shared configuration at 100k and 500k vectors on all three datasets and at 1M on YFCC10M and LAION-400M. Verified 20,640 matched test trials. At 500k YouTube-8M, two-cutoff lowered p90 from 40.22 to 9.74 ms with 92.58% recall. At 1M, both adaptive planners cleared 90% on YFCC10M, and only global-only cleared it on LAION-400M. At the larger sizes, full two-cutoff planning took 2.4% to 14.0% of mean query latency.
+
+Tested binary search with cumulative per-list histograms for numeric ranges and a bounded cache of expected matches by predicate. The prototypes matched all 660 held-out route decisions at 100k. Cumulative counts reduced local range-estimation time by roughly 40% on YouTube-8M and LAION-400M. Cache hits were faster across all datasets, with misses close to the original estimator. Saved component timings, scaling results, and the figure. [Scale and estimator study](../reference/two-cutoff/scale-planning/README.md)
+
+### Aligned markers and grouped bars by selectivity
+
+Centered the four method markers on each match-rate tick in Figure 08 and used outlines so overlapping points are visible. Added Figure 10 with the same p90, p95, and recall values as grouped bars on zero-based linear axes. [Presentation figures](../reference/two-cutoff/README.md)
+
+### Point markers in Figure 08
+
+Removed the connecting lines between match-rate groups in Figure 08 and staggered the markers within each group so tied values are visible. Retained the 90% recall reference line. [Figure 08](../reference/two-cutoff/figures/08-tail-latency-and-recall-by-selectivity.png)
+
+### Shared-settings results overview
+
+Added a scatterplot of overall Recall@10 against p90 and p95 for the four methods on the three datasets at 100k vectors, 64 lists, four probes, and 500 candidates. Shaded the 90% recall region and labeled the YouTube-8M p90 difference. Verified all 12 overall method and dataset points against the recorded trials and kept the per-selectivity figures available for detail. [Presentation figures](../reference/two-cutoff/README.md)
+
+### Validation-selected IVF settings
+
+Screened 162 settings across the three datasets, with 100k and 500k vectors, 64 to 256 lists, four to 16 probes, and 100 to 1,000 candidates. Used five query-grouped validation folds to select a setting favorable to two-cutoff and an independently tuned global-only setting at the same database size. Verified 15,840 held-out trial rows. YouTube-8M had the clearest benefit. At the matched setting, two-cutoff lowered p90 from 7.14 to 2.03 ms with 96.35% recall. YFCC10M fell below the 90% target at its matched setting, and independently tuned global-only was faster on LAION-400M. Saved the figure, validation grid, frozen policies, and held-out summaries. [Validation-selected IVF settings](../reference/two-cutoff/validation-selected/README.md)
+
+### Recall and tail latency by target match rate
+
+Added a companion figure with p90, p95, and mean Recall@10 for the four methods on all three datasets. The recall row marks the 90% target and uses the same match-rate groups as the latency rows. Added the recall values to the selectivity table and verified all 180 plotted values against the 7,920 saved trials. [Figure and data](../reference/two-cutoff/README.md)
+
+### Tail latency by target match rate
+
+Added a six-panel figure with p90 and p95 rows and one column per dataset. Each panel shows exact pre-filter, fixed IVF post-filter, global-only, and two-cutoff. Used the 100k-vector, 64-list, four-probe, 500-candidate runs. Computed each percentile within its target match-rate group from 7,920 held-out trials and checked all 60 p95 values against the saved benchmark summaries. Added a compact table for reproducing the figure from the repository snapshot. [Figure and data](../reference/two-cutoff/README.md)
+
 ## December 2, 2026
 
 ### Experiment handoff

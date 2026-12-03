@@ -1,0 +1,59 @@
+[
+  {
+    "dataset": "YFCC10M",
+    "cases": 100,
+    "cumulative_array_bytes": 0,
+    "distinct_predicates": 31,
+    "cache_hits_once_per_case": 69,
+    "max_estimate_error": {
+      "current": 0.0,
+      "cumulative": 0.0,
+      "cache_hit": 0.0,
+      "cache_miss": 0.0
+    },
+    "route_mismatches": {
+      "current": 0,
+      "cumulative": 0,
+      "cache_hit": 0,
+      "cache_miss": 0
+    }
+  },
+  {
+    "dataset": "youtube-8m",
+    "cases": 260,
+    "cumulative_array_bytes": 27136,
+    "distinct_predicates": 163,
+    "cache_hits_once_per_case": 97,
+    "max_estimate_error": {
+      "current": 0.0,
+      "cumulative": 1.1102230246251565e-16,
+      "cache_hit": 0.0,
+      "cache_miss": 0.0
+    },
+    "route_mismatches": {
+      "current": 0,
+      "cumulative": 0,
+      "cache_hit": 0,
+      "cache_miss": 0
+    }
+  },
+  {
+    "dataset": "LAION-400M",
+    "cases": 300,
+    "cumulative_array_bytes": 26624,
+    "distinct_predicates": 165,
+    "cache_hits_once_per_case": 135,
+    "max_estimate_error": {
+      "current": 0.0,
+      "cumulative": 1.1102230246251565e-16,
+      "cache_hit": 0.0,
+      "cache_miss": 0.0
+    },
+    "route_mismatches": {
+      "current": 0,
+      "cumulative": 0,
+      "cache_hit": 0,
+      "cache_miss": 0
+    }
+  }
+]
