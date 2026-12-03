@@ -35,3 +35,15 @@ The microbenchmark used the 100k held-out predicates and the same four list IDs 
 | LAION-400M | 41.7 µs | 29.1 µs | 11.2 µs | 42.1 µs |
 
 For range predicates alone, the cumulative estimator lowered the median from 43.7 to 26.7 µs on YouTube-8M and from 41.7 to 24.3 µs on LAION-400M. YFCC10M's workload consists of tag predicates. In a replay with one cache access per test case, the cache hit rates were 69% on YFCC10M, 37% on YouTube-8M, and 45% on LAION-400M. The larger scaling runs use the production estimator. Raw timings and the experimental runners are under the local Git-ignored `pilot/scale-planning-study/` directory.
+
+### End-to-end check at 100k vectors
+
+I timed the current and cumulative estimators inside the normal two-cutoff query path on the same index and with the same frozen policy. Across six randomized-order repetitions of each case, all 3,960 pairs returned identical IDs and distances and selected the same search path. [End-to-end timing data](end-to-end-estimator.csv)
+
+| Dataset | Median paired whole-query saving | Current p95 | Cumulative p95 |
+| --- | ---: | ---: | ---: |
+| YFCC10M | 1.2 µs | 0.697 ms | 0.677 ms |
+| YouTube-8M | 14.2 µs | 8.702 ms | 8.771 ms |
+| LAION-400M | 16.6 µs | 1.261 ms | 1.241 ms |
+
+For range predicates, the median paired whole-query savings were 26.2 µs on YouTube-8M and 28.2 µs on LAION-400M. The p95 difference was small. Paired intervals grouped by query ID included zero on YFCC10M and YouTube-8M.

@@ -4,6 +4,34 @@ This log records agent-assisted work on the TechTurtles project. Commit links id
 
 ## December 3, 2026
 
+### Presentation figures in the repository README
+
+Added a Figure 09 preview and a gallery link near the top of the README. The gallery displays Figures 08 and 09 and lists the full figure exports, IVF candidate cap, and recorded validation workload counts. [Presentation gallery](../reference/staged-planner/FIGURES.md)
+
+### Staged planner system architecture
+
+Added an editable Draw.io architecture for the presentation. It shows index creation, the global-first planner with its conditional local check, and the two search paths. Verified the four routes from query to results. [System architecture](Staged_Architecture.drawio)
+
+### Match the dataset order in staged Figure 08
+
+Applied the same ascending vector dimension order and labels as Figure 09 to the three rows of the per-selectivity point plot. [Updated Figure 08](../reference/staged-planner/figures/08-tail-latency-and-recall-by-selectivity.png)
+
+### Order staged Figure 09 by vector dimension
+
+Reordered the staged recall and latency panels from YFCC10M (192 dimensions) to LAION-400M (512) to YouTube-8M (1,152). Labeled the dimensions and moved the YouTube-8M latency annotations with their panel. [Updated Figure 09](../reference/staged-planner/figures/09-shared-recall-latency-tradeoff.png)
+
+### Staged planner presentation figures and scaling
+
+Rendered the staged versions of the shared recall and tail-latency figures, including aligned points, linear grouped bars, and ACM PDFs. Reran five methods on the same held-out query and filter cases across eight shared-setting runs from 100k to 1M vectors. Verified 25,800 trial records and every staged route in those runs. At 500k YouTube-8M, staged reached 91.42% recall and 9.25 ms p90, compared with 94.85% and 39.52 ms for global-only. At 1M LAION-400M, staged reached 89.03% and global-only reached 90.63%. Saved summaries and fitted policies and added a script to regenerate the figures from the archived CSVs. [Staged presentation figures](../reference/staged-planner/FIGURES.md)
+
+### Global-first staged planner diagram and results
+
+Added a native Draw.io flowchart for the staged rule and verified its branches against all 7,920 timed staged trials. Archived 1,428 timed summary rows with p90 and p99, 200 held-out recall replay rows, 800 validation estimates, and the 20 fitted staged policies. The report includes each timed and replay setting and the comparison with global-only and two-cutoff. [Staged planner results](../reference/staged-planner/README.md)
+
+### End-to-end cumulative estimator timing
+
+Timed the current and cumulative local estimators on the same 100k indexes and frozen two-cutoff policies. Verified identical routes, IDs, and distances for 3,960 paired query timings. The median paired query savings were 14.2 µs on YouTube-8M and 16.6 µs on LAION-400M. [End-to-end timing data](../reference/two-cutoff/scale-planning/end-to-end-estimator.csv)
+
 ### Scaling and local selectivity costs
 
 Reran the shared configuration at 100k and 500k vectors on all three datasets and at 1M on YFCC10M and LAION-400M. Verified 20,640 matched test trials. At 500k YouTube-8M, two-cutoff lowered p90 from 40.22 to 9.74 ms with 92.58% recall. At 1M, both adaptive planners cleared 90% on YFCC10M, and only global-only cleared it on LAION-400M. At the larger sizes, full two-cutoff planning took 2.4% to 14.0% of mean query latency.

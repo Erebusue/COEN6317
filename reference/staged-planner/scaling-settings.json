@@ -1,0 +1,546 @@
+[
+  {
+    "dataset": "YFCC10M",
+    "vectors": 100000,
+    "configuration": {
+      "nlists": [
+        64
+      ],
+      "nprobes": [
+        4
+      ],
+      "k": 10,
+      "overfetch": 50,
+      "target_recall": 0.9,
+      "histogram_bins": 32,
+      "seed": 42,
+      "train_size": null,
+      "repetitions": 3,
+      "validation_fraction": 0.5,
+      "selectivity_targets": [
+        0.5,
+        0.1,
+        0.01,
+        0.001,
+        0.0001
+      ],
+      "queries_per_case": 20,
+      "two_cutoff_recall_floor": 0.92
+    },
+    "calibration_repetitions": 1,
+    "test_cases": 100,
+    "validation_cases": 100,
+    "validation_query_vectors": 63,
+    "test_query_vectors": 67,
+    "faiss_threads": 1,
+    "faiss": "1.16.0",
+    "numpy": "2.5.5",
+    "policies": {
+      "dataset": "YFCC10M",
+      "nlist": 64,
+      "nprobe": 4,
+      "global_adaptive": {
+        "global_threshold": 0.0969,
+        "validation_recall": 0.9690000000000001,
+        "validation_mean_latency_ns": 380934.5,
+        "validation_post_fraction": 0.4,
+        "target_recall": 0.9
+      },
+      "two_cutoff": {
+        "lower_local_threshold": 0.013308309162259,
+        "upper_local_threshold": 0.014503369469674773,
+        "validation_recall": 0.9610000000000001,
+        "validation_mean_latency_ns": 454026.14,
+        "validation_post_fraction": 0.44,
+        "target_recall": 0.92
+      },
+      "fitted_staged": {
+        "family": "staged",
+        "params": {
+          "low": 0.0969,
+          "high": 0.0969,
+          "local": 0.0,
+          "count": 0.0
+        },
+        "fit_recall": 0.9690000000000001,
+        "fit_mean_latency_ms": 0.3809345
+      }
+    }
+  },
+  {
+    "dataset": "YouTube-8M",
+    "vectors": 100000,
+    "configuration": {
+      "nlists": [
+        64
+      ],
+      "nprobes": [
+        4
+      ],
+      "k": 10,
+      "overfetch": 50,
+      "target_recall": 0.9,
+      "histogram_bins": 32,
+      "seed": 42,
+      "train_size": null,
+      "repetitions": 3,
+      "validation_fraction": 0.5,
+      "selectivity_targets": [
+        0.5,
+        0.1,
+        0.01,
+        0.001,
+        0.0001
+      ],
+      "queries_per_case": 20,
+      "two_cutoff_recall_floor": 0.92
+    },
+    "calibration_repetitions": 1,
+    "test_cases": 260,
+    "validation_cases": 260,
+    "validation_query_vectors": 96,
+    "test_query_vectors": 94,
+    "faiss_threads": 1,
+    "faiss": "1.16.0",
+    "numpy": "2.5.5",
+    "policies": {
+      "dataset": "youtube-8m",
+      "nlist": 64,
+      "nprobe": 4,
+      "global_adaptive": {
+        "global_threshold": 0.0988445235912336,
+        "validation_recall": 0.9492307692307693,
+        "validation_mean_latency_ns": 1636739.0846153847,
+        "validation_post_fraction": 0.18461538461538463,
+        "target_recall": 0.9
+      },
+      "two_cutoff": {
+        "lower_local_threshold": 0.01231048428951566,
+        "upper_local_threshold": 0.016787362941334885,
+        "validation_recall": 0.9315384615384615,
+        "validation_mean_latency_ns": 1366499.896153846,
+        "validation_post_fraction": 0.25769230769230766,
+        "target_recall": 0.92
+      },
+      "fitted_staged": {
+        "family": "staged",
+        "params": {
+          "low": 0.011480389082390161,
+          "high": 0.09836309404269163,
+          "local": 0.0,
+          "count": 80.0
+        },
+        "fit_recall": 0.9219230769230768,
+        "fit_mean_latency_ms": 1.2056283846153846
+      }
+    }
+  },
+  {
+    "dataset": "LAION-400M",
+    "vectors": 100000,
+    "configuration": {
+      "nlists": [
+        64
+      ],
+      "nprobes": [
+        4
+      ],
+      "k": 10,
+      "overfetch": 50,
+      "target_recall": 0.9,
+      "histogram_bins": 32,
+      "seed": 42,
+      "train_size": null,
+      "repetitions": 3,
+      "validation_fraction": 0.5,
+      "selectivity_targets": [
+        0.5,
+        0.1,
+        0.01,
+        0.001,
+        0.0001
+      ],
+      "queries_per_case": 20,
+      "two_cutoff_recall_floor": 0.92
+    },
+    "calibration_repetitions": 1,
+    "test_cases": 300,
+    "validation_cases": 300,
+    "validation_query_vectors": 97,
+    "test_query_vectors": 94,
+    "faiss_threads": 1,
+    "faiss": "1.16.0",
+    "numpy": "2.5.5",
+    "policies": {
+      "dataset": "LAION-400M",
+      "nlist": 64,
+      "nprobe": 4,
+      "global_adaptive": {
+        "global_threshold": 0.01596844181459566,
+        "validation_recall": 0.9306666666666666,
+        "validation_mean_latency_ns": 628806.6366666667,
+        "validation_post_fraction": 0.42,
+        "target_recall": 0.9
+      },
+      "two_cutoff": {
+        "lower_local_threshold": 0.01620745542949757,
+        "upper_local_threshold": 0.021117786273438924,
+        "validation_recall": 0.9496666666666665,
+        "validation_mean_latency_ns": 718337.6266666667,
+        "validation_post_fraction": 0.42333333333333334,
+        "target_recall": 0.92
+      },
+      "fitted_staged": {
+        "family": "staged",
+        "params": {
+          "low": 0.0126575636992765,
+          "high": 0.07834155061423535,
+          "local": 0.020741782387062754,
+          "count": 0.0
+        },
+        "fit_recall": 0.959,
+        "fit_mean_latency_ms": 0.6645681133333333
+      }
+    }
+  },
+  {
+    "dataset": "YFCC10M",
+    "vectors": 500000,
+    "configuration": {
+      "nlists": [
+        64
+      ],
+      "nprobes": [
+        4
+      ],
+      "k": 10,
+      "overfetch": 50,
+      "target_recall": 0.9,
+      "histogram_bins": 32,
+      "seed": 42,
+      "train_size": null,
+      "repetitions": 3,
+      "validation_fraction": 0.5,
+      "selectivity_targets": [
+        0.5,
+        0.1,
+        0.01,
+        0.001,
+        0.0001
+      ],
+      "queries_per_case": 20,
+      "two_cutoff_recall_floor": 0.92
+    },
+    "calibration_repetitions": 1,
+    "test_cases": 100,
+    "validation_cases": 100,
+    "validation_query_vectors": 63,
+    "test_query_vectors": 67,
+    "faiss_threads": 1,
+    "faiss": "1.16.0",
+    "numpy": "2.5.5",
+    "policies": {
+      "dataset": "YFCC10M",
+      "nlist": 64,
+      "nprobe": 4,
+      "global_adaptive": {
+        "global_threshold": 0.097164,
+        "validation_recall": 0.95,
+        "validation_mean_latency_ns": 1194575.79,
+        "validation_post_fraction": 0.4,
+        "target_recall": 0.9
+      },
+      "two_cutoff": {
+        "lower_local_threshold": 0.01380923076923077,
+        "upper_local_threshold": 0.014339068960917701,
+        "validation_recall": 0.9430000000000001,
+        "validation_mean_latency_ns": 1228884.67,
+        "validation_post_fraction": 0.43,
+        "target_recall": 0.92
+      },
+      "fitted_staged": {
+        "family": "staged",
+        "params": {
+          "low": 0.00118,
+          "high": 0.339254,
+          "local": 0.014062418317737467,
+          "count": 0.0
+        },
+        "fit_recall": 0.9430000000000001,
+        "fit_mean_latency_ms": 1.23010642
+      }
+    }
+  },
+  {
+    "dataset": "YouTube-8M",
+    "vectors": 500000,
+    "configuration": {
+      "nlists": [
+        64
+      ],
+      "nprobes": [
+        4
+      ],
+      "k": 10,
+      "overfetch": 50,
+      "target_recall": 0.9,
+      "histogram_bins": 32,
+      "seed": 42,
+      "train_size": null,
+      "repetitions": 3,
+      "validation_fraction": 0.5,
+      "selectivity_targets": [
+        0.5,
+        0.1,
+        0.01,
+        0.001,
+        0.0001
+      ],
+      "queries_per_case": 20,
+      "two_cutoff_recall_floor": 0.92
+    },
+    "calibration_repetitions": 1,
+    "test_cases": 260,
+    "validation_cases": 260,
+    "validation_query_vectors": 96,
+    "test_query_vectors": 94,
+    "faiss_threads": 1,
+    "faiss": "1.16.0",
+    "numpy": "2.5.5",
+    "policies": {
+      "dataset": "youtube-8m",
+      "nlist": 64,
+      "nprobe": 4,
+      "global_adaptive": {
+        "global_threshold": 0.09833414341529863,
+        "validation_recall": 0.9553846153846154,
+        "validation_mean_latency_ns": 8367916.926923077,
+        "validation_post_fraction": 0.17692307692307693,
+        "target_recall": 0.9
+      },
+      "two_cutoff": {
+        "lower_local_threshold": 0.012040787765813632,
+        "upper_local_threshold": 0.022562432074594976,
+        "validation_recall": 0.9392307692307692,
+        "validation_mean_latency_ns": 6075810.980769231,
+        "validation_post_fraction": 0.25384615384615383,
+        "target_recall": 0.92
+      },
+      "fitted_staged": {
+        "family": "staged",
+        "params": {
+          "low": 0.0966548012420744,
+          "high": 0.09994124417324579,
+          "local": 0.0049388344350733224,
+          "count": 0.0
+        },
+        "fit_recall": 0.9207692307692308,
+        "fit_mean_latency_ms": 5.511504461538462
+      }
+    }
+  },
+  {
+    "dataset": "LAION-400M",
+    "vectors": 500000,
+    "configuration": {
+      "nlists": [
+        64
+      ],
+      "nprobes": [
+        4
+      ],
+      "k": 10,
+      "overfetch": 50,
+      "target_recall": 0.9,
+      "histogram_bins": 32,
+      "seed": 42,
+      "train_size": null,
+      "repetitions": 3,
+      "validation_fraction": 0.5,
+      "selectivity_targets": [
+        0.5,
+        0.1,
+        0.01,
+        0.001,
+        0.0001
+      ],
+      "queries_per_case": 20,
+      "two_cutoff_recall_floor": 0.92
+    },
+    "calibration_repetitions": 1,
+    "test_cases": 300,
+    "validation_cases": 300,
+    "validation_query_vectors": 97,
+    "test_query_vectors": 94,
+    "faiss_threads": 1,
+    "faiss": "1.16.0",
+    "numpy": "2.5.5",
+    "policies": {
+      "dataset": "LAION-400M",
+      "nlist": 64,
+      "nprobe": 4,
+      "global_adaptive": {
+        "global_threshold": 0.01515235433070866,
+        "validation_recall": 0.915,
+        "validation_mean_latency_ns": 3136648.1733333333,
+        "validation_post_fraction": 0.42333333333333334,
+        "target_recall": 0.9
+      },
+      "two_cutoff": {
+        "lower_local_threshold": 0.0072751727089319556,
+        "upper_local_threshold": 0.017559577136713852,
+        "validation_recall": 0.9223333333333333,
+        "validation_mean_latency_ns": 3067140.91,
+        "validation_post_fraction": 0.46,
+        "target_recall": 0.92
+      },
+      "fitted_staged": {
+        "family": "staged",
+        "params": {
+          "low": 0.01280924162843978,
+          "high": 0.05627637348673371,
+          "local": 0.016076144771314263,
+          "count": 0.0
+        },
+        "fit_recall": 0.9386666666666668,
+        "fit_mean_latency_ms": 3.2892567799999997
+      }
+    }
+  },
+  {
+    "dataset": "YFCC10M",
+    "vectors": 1000000,
+    "configuration": {
+      "nlists": [
+        64
+      ],
+      "nprobes": [
+        4
+      ],
+      "k": 10,
+      "overfetch": 50,
+      "target_recall": 0.9,
+      "histogram_bins": 32,
+      "seed": 42,
+      "train_size": null,
+      "repetitions": 3,
+      "validation_fraction": 0.5,
+      "selectivity_targets": [
+        0.5,
+        0.1,
+        0.01,
+        0.001,
+        0.0001
+      ],
+      "queries_per_case": 20,
+      "two_cutoff_recall_floor": 0.92
+    },
+    "calibration_repetitions": 1,
+    "test_cases": 100,
+    "validation_cases": 100,
+    "validation_query_vectors": 63,
+    "test_query_vectors": 67,
+    "faiss_threads": 1,
+    "faiss": "1.16.0",
+    "numpy": "2.5.5",
+    "policies": {
+      "dataset": "YFCC10M",
+      "nlist": 64,
+      "nprobe": 4,
+      "global_adaptive": {
+        "global_threshold": 0.096924,
+        "validation_recall": 0.9630000000000001,
+        "validation_mean_latency_ns": 1998386.02,
+        "validation_post_fraction": 0.4,
+        "target_recall": 0.9
+      },
+      "two_cutoff": {
+        "lower_local_threshold": 0.012554927809165096,
+        "upper_local_threshold": 0.01548606254371066,
+        "validation_recall": 0.9540000000000001,
+        "validation_mean_latency_ns": 2032967.06,
+        "validation_post_fraction": 0.44,
+        "target_recall": 0.92
+      },
+      "fitted_staged": {
+        "family": "staged",
+        "params": {
+          "low": 0.001234,
+          "high": 0.339244,
+          "local": 0.01345503932282619,
+          "count": 0.0
+        },
+        "fit_recall": 0.9540000000000001,
+        "fit_mean_latency_ms": 2.02974175
+      }
+    }
+  },
+  {
+    "dataset": "LAION-400M",
+    "vectors": 1000000,
+    "configuration": {
+      "nlists": [
+        64
+      ],
+      "nprobes": [
+        4
+      ],
+      "k": 10,
+      "overfetch": 50,
+      "target_recall": 0.9,
+      "histogram_bins": 32,
+      "seed": 42,
+      "train_size": null,
+      "repetitions": 3,
+      "validation_fraction": 0.5,
+      "selectivity_targets": [
+        0.5,
+        0.1,
+        0.01,
+        0.001,
+        0.0001
+      ],
+      "queries_per_case": 20,
+      "two_cutoff_recall_floor": 0.92
+    },
+    "calibration_repetitions": 1,
+    "test_cases": 300,
+    "validation_cases": 300,
+    "validation_query_vectors": 97,
+    "test_query_vectors": 94,
+    "faiss_threads": 1,
+    "faiss": "1.16.0",
+    "numpy": "2.5.5",
+    "policies": {
+      "dataset": "LAION-400M",
+      "nlist": 64,
+      "nprobe": 4,
+      "global_adaptive": {
+        "global_threshold": 0.016583460481099658,
+        "validation_recall": 0.9206666666666669,
+        "validation_mean_latency_ns": 6135428.04,
+        "validation_post_fraction": 0.42333333333333334,
+        "target_recall": 0.9
+      },
+      "two_cutoff": {
+        "lower_local_threshold": 0.0040604486684742225,
+        "upper_local_threshold": 0.014934300404583822,
+        "validation_recall": 0.9236666666666667,
+        "validation_mean_latency_ns": 5859154.506666667,
+        "validation_post_fraction": 0.4633333333333333,
+        "target_recall": 0.92
+      },
+      "fitted_staged": {
+        "family": "staged",
+        "params": {
+          "low": 0.012566560689103095,
+          "high": 0.056291475488671784,
+          "local": 0.01049015038201707,
+          "count": 0.0
+        },
+        "fit_recall": 0.922,
+        "fit_mean_latency_ms": 6.150058713333333
+      }
+    }
+  }
+]

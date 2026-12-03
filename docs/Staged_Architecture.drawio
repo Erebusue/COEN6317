@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="staged-architecture" name="System architecture">
+    <mxGraphModel dx="1440" dy="810" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1440" pageHeight="810" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="index-area" value="" style="rounded=1;arcSize=5;fillColor=#F4F7FB;strokeColor=#D0DCE8;strokeWidth=1.5;" vertex="1" connectable="0" parent="1">
+          <mxGeometry x="28" y="92" width="366" height="686" as="geometry" />
+        </mxCell>
+        <mxCell id="planner-area" value="" style="rounded=1;arcSize=5;fillColor=#F0F8F6;strokeColor=#BEDBD4;strokeWidth=1.5;" vertex="1" connectable="0" parent="1">
+          <mxGeometry x="416" y="92" width="996" height="507" as="geometry" />
+        </mxCell>
+        <mxCell id="execution-area" value="" style="rounded=1;arcSize=8;fillColor=#F4F7FB;strokeColor=#D0DCE8;strokeWidth=1.5;" vertex="1" connectable="0" parent="1">
+          <mxGeometry x="416" y="616" width="996" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="Filtered vector search architecture" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=37;fontStyle=1;fontColor=#142B41;" vertex="1" parent="1">
+          <mxGeometry x="28" y="24" width="1384" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="index-heading" value="Index creation" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontStyle=1;fontColor=#203C56;" vertex="1" parent="1">
+          <mxGeometry x="52" y="102" width="300" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="planner-heading" value="Global-first staged planner" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontStyle=1;fontColor=#146154;" vertex="1" parent="1">
+          <mxGeometry x="440" y="102" width="495" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="execution-heading" value="Execution" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontStyle=1;fontColor=#203C56;" vertex="1" parent="1">
+          <mxGeometry x="440" y="620" width="430" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="validation-label" value="Cutoffs fitted on validation queries" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#35665D;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="106" width="336" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="database" value="&lt;b&gt;Database&lt;/b&gt;&lt;br&gt;Embeddings, vector IDs,&lt;br&gt;and structured metadata" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#9EB3C8;strokeWidth=1.5;fontFamily=Arial;fontSize=17;fontColor=#142B41;" vertex="1" parent="1">
+          <mxGeometry x="58" y="165" width="306" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="ivf-build" value="&lt;b&gt;Build the Faiss IVF index&lt;/b&gt;&lt;br&gt;Train centroids and&lt;br&gt;assign vectors to lists" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#9EB3C8;strokeWidth=1.5;fontFamily=Arial;fontSize=17;fontColor=#142B41;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="58" y="274" width="306" height="77" as="geometry" />
+        </mxCell>
+        <mxCell id="summarize" value="&lt;b&gt;Build attribute distributions&lt;/b&gt;&lt;br&gt;Category counts and histograms&lt;br&gt;globally and for each list" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#E0F1EC;strokeColor=#79AD9F;strokeWidth=1.5;fontFamily=Arial;fontSize=17;fontColor=#142B41;spacingLeft=11;spacingRight=11;" vertex="1" parent="1">
+          <mxGeometry x="58" y="391" width="306" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="indexed-data" value="&lt;b&gt;Augmented IVF index&lt;/b&gt;&lt;br&gt;IVF lists, row-aligned metadata,&lt;br&gt;and attribute statistics" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#9EB3C8;strokeWidth=1.5;fontFamily=Arial;fontSize=17;fontColor=#142B41;" vertex="1" parent="1">
+          <mxGeometry x="58" y="526" width="306" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="query" value="&lt;b&gt;Query vector, metadata filter, and k&lt;/b&gt;" style="rounded=1;arcSize=15;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#9EB3C8;strokeWidth=1.5;fontFamily=Arial;fontSize=18;fontColor=#142B41;" vertex="1" parent="1">
+          <mxGeometry x="721" y="151" width="386" height="51" as="geometry" />
+        </mxCell>
+        <mxCell id="global" value="&lt;b&gt;Estimate global selectivity G&lt;/b&gt;&lt;br&gt;Read whole-database attribute statistics" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#79AD9F;strokeWidth=1.5;fontFamily=Arial;fontSize=17;fontColor=#142B41;" vertex="1" parent="1">
+          <mxGeometry x="721" y="228" width="386" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="global-rule" value="&lt;b&gt;Compare G with&lt;br&gt;the fitted cutoffs&lt;/b&gt;" style="shape=rhombus;perimeter=rhombusPerimeter;html=1;whiteSpace=wrap;fillColor=#FFF2D9;strokeColor=#BB8A3B;strokeWidth=1.5;fontFamily=Arial;fontSize=17;fontColor=#4C3517;" vertex="1" parent="1">
+          <mxGeometry x="786" y="318" width="256" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="local" value="&lt;b&gt;Probe the nearest nprobe lists&lt;/b&gt;&lt;br&gt;Use per-list stats to estimate local selectivity L&lt;br&gt;and expected matches E = L × probed rows" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#E0F1EC;strokeColor=#79AD9F;strokeWidth=1.5;fontFamily=Arial;fontSize=16;fontColor=#142B41;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="714" y="442" width="400" height="69" as="geometry" />
+        </mxCell>
+        <mxCell id="local-rule" value="&lt;b&gt;L and E meet&lt;br&gt;their cutoffs?&lt;/b&gt;" style="shape=rhombus;perimeter=rhombusPerimeter;html=1;whiteSpace=wrap;fillColor=#FFF2D9;strokeColor=#BB8A3B;strokeWidth=1.5;fontFamily=Arial;fontSize=16;fontColor=#4C3517;" vertex="1" parent="1">
+          <mxGeometry x="793" y="530" width="242" height="61" as="geometry" />
+        </mxCell>
+        <mxCell id="exact" value="&lt;b&gt;Exact pre-filtering&lt;/b&gt;&lt;br&gt;Filter the metadata, then rank matching&lt;br&gt;vectors with Faiss exact search" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#9EB3C8;strokeWidth=1.5;fontFamily=Arial;fontSize=16;fontColor=#142B41;" vertex="1" parent="1">
+          <mxGeometry x="487" y="655" width="352" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="ivf" value="&lt;b&gt;IVF post-filtering&lt;/b&gt;&lt;br&gt;Scan IVF lists, then filter candidates&lt;br&gt;Reuse list IDs when already probed" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#9EB3C8;strokeWidth=1.5;fontFamily=Arial;fontSize=16;fontColor=#142B41;" vertex="1" parent="1">
+          <mxGeometry x="989" y="655" width="352" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="results" value="&lt;b&gt;Up to k ranked results satisfying the filter&lt;/b&gt;" style="rounded=1;arcSize=15;html=1;whiteSpace=wrap;fillColor=#E8EFF6;strokeColor=#9EB3C8;strokeWidth=1.5;fontFamily=Arial;fontSize=17;fontColor=#142B41;" vertex="1" parent="1">
+          <mxGeometry x="702" y="733" width="424" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="database-build" edge="1" parent="1" source="database" target="ivf-build" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="build-summarize" edge="1" parent="1" source="ivf-build" target="summarize" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="summarize-indexed" edge="1" parent="1" source="summarize" target="indexed-data" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="indexed-planner" edge="1" parent="1" source="indexed-data" target="global" style="edgeStyle=segmentEdgeStyle;rounded=1;dashed=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#487E73;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="474" y="569" />
+              <mxPoint x="474" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="index-link-label" value="Stored index and statistics" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=15;fontColor=#35665D;" vertex="1" parent="1">
+          <mxGeometry x="487" y="229" width="222" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="query-global" edge="1" parent="1" source="query" target="global" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="global-compare" edge="1" parent="1" source="global" target="global-rule" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="global-low-exact" edge="1" parent="1" source="global-rule" target="exact" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=0;exitY=0.5;entryX=0.38;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="621" y="362" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="global-low-label" value="G &amp;lt; lower cutoff" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#203C56;" vertex="1" parent="1">
+          <mxGeometry x="621" y="333" width="166" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="global-high-ivf" edge="1" parent="1" source="global-rule" target="ivf" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=1;exitY=0.5;entryX=0.62;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1207" y="362" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="global-high-label" value="G ≥ upper cutoff" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#203C56;" vertex="1" parent="1">
+          <mxGeometry x="1042" y="333" width="165" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="global-middle-local" value="Middle band" edge="1" parent="1" source="global-rule" target="local" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#487E73;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;fontFamily=Arial;fontSize=15;fontColor=#146154;labelBackgroundColor=#F0F8F6;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="61" y="-1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="local-compare" edge="1" parent="1" source="local" target="local-rule" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="local-no-exact" edge="1" parent="1" source="local-rule" target="exact" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=0;exitY=0.5;entryX=0.71;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="737" y="560.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="local-no-label" value="No" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=15;fontColor=#203C56;" vertex="1" parent="1">
+          <mxGeometry x="744" y="534" width="39" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="local-yes-ivf" edge="1" parent="1" source="local-rule" target="ivf" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=1;exitY=0.5;entryX=0.29;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1091" y="560.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="local-yes-label" value="Yes" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=15;fontColor=#203C56;" vertex="1" parent="1">
+          <mxGeometry x="1043" y="534" width="41" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="exact-results" edge="1" parent="1" source="exact" target="results" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=0.5;exitY=1;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="663" y="751" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ivf-results" edge="1" parent="1" source="ivf" target="results" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#526C82;exitX=0.5;exitY=1;entryX=1;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1165" y="751" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -29,4 +29,6 @@ The separate validation-selected study varies database size, IVF list and probe 
 
 The scaling study keeps the shared IVF settings and matches queries and filters from 100k to 500k or 1M vectors. It includes a timing breakdown and experiments with cumulative histograms and cached predicate counts. [Scaling and local selectivity costs](scale-planning/README.md)
 
+The global-first staged experiment includes an editable flowchart, fitted cutoffs, and its timed and replay results alongside global-only and two-cutoff. [Staged planner results](../staged-planner/README.md)
+
 The six dataset runs include summaries, metadata, index build measurements, fitted policies, and the fixed-IVF trial rows used in the shortfall figure. The timed CSVs retain the four methods shown in the presentation from the side-by-side shortlist experiment. Use the [reproduction instructions](../../README.md#reproduce-the-presentation-results) to fit and time these four methods on a fresh run.

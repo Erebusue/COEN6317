@@ -20,6 +20,9 @@ METHODS = {
     "global_adaptive": ("Global planner", "#1867A0"),
     "two_cutoff": ("Two-cutoff planner", "#117A62"),
 }
+COMPARISON_LABELS = {
+    "global_adaptive": "Global-only", "two_cutoff": "Two-cutoff (proposed)", "fitted_staged": "Staged (proposed)",
+}
 DEPTHS = {"100k": 100, "100k-overfetch50": 500}
 TAIL_RUN = "100k-overfetch50"
 TAIL_CSV = "latency-by-selectivity.csv"
@@ -87,13 +90,13 @@ def label_log_ticks(axis):
     axis.set_major_formatter(FuncFormatter(lambda tick, position: f"{tick:g}"))
 
 
-def plot_overall(output, tables):
+def plot_overall(output, tables, *, methods=METHODS):
     positions = np.arange(len(DATASETS))
-    offsets = np.linspace(-0.26, 0.26, len(METHODS))
+    offsets = np.linspace(-0.26, 0.26, len(methods))
     fig, (recall, p95) = plt.subplots(
         1, 2, figsize=(10.2, 3.4), gridspec_kw={"wspace": 0.33},
     )
-    for (method, (label, color)), offset in zip(METHODS.items(), offsets):
+    for (method, (label, color)), offset in zip(methods.items(), offsets):
         recall.bar(
             positions + offset,
             [value(tables["100k", family], method, "mean_filtered_recall") for family in DATASETS],
@@ -211,10 +214,12 @@ def selectivity_latency_rows(trials_root, tables, saved_rows=(), *, targets=None
     return rows
 
 
-def plot_selectivity_comparison(output, rows, *, include_recall=False, selected_settings=None, mark_style="lines"):
+def plot_selectivity_comparison(output, rows, *, include_recall=False, selected_settings=None,
+                                mark_style="lines", methods=METHODS, dataset_titles=None):
     targets = sorted(SELECTIVITY_TARGETS)
     positions = np.arange(len(targets))
     by_group = {(row["dataset"], row["method"], row["target_selectivity"]): row for row in rows}
+    dataset_titles = dataset_titles or {name: name for name in DATASETS.values()}
     bars = mark_style == "bars"
     units = "ms" if bars else "ms, log scale"
     recall_lower = {"bars": 0, "points": -0.055}.get(mark_style, -0.035)
@@ -222,20 +227,20 @@ def plot_selectivity_comparison(output, rows, *, include_recall=False, selected_
     if include_recall:
         metrics.append(("mean_filtered_recall", "Mean Recall@10"))
     fig, axes = plt.subplots(
-        len(metrics), len(DATASETS), figsize=(10.6, 6.7 if include_recall else 5), sharex=True,
+        len(metrics), len(dataset_titles), figsize=(10.6, 6.7 if include_recall else 5), sharex=True,
         gridspec_kw={"wspace": 0.15, "hspace": 0.22},
     )
     line_styles = (("-", "o", 7.2), ("--", "s", 7), ("-.", "^", 5.6), ("-", "D", 3.8))
+    proposed = next(reversed(methods))
     bar_width = 0.15
-    bar_offsets = 0.17 * (np.arange(len(METHODS)) - (len(METHODS) - 1) / 2)
-    labels = {"global_adaptive": "Global-only", "two_cutoff": "Two-cutoff (proposed)"}
+    bar_offsets = 0.17 * (np.arange(len(methods)) - (len(methods) - 1) / 2)
     first = axes[0, 0]
-    for ax, name in zip(axes[0], DATASETS.values()):
+    for ax, (name, title) in zip(axes[0], dataset_titles.items()):
         if selected_settings is None:
-            ax.set_title(name)
+            ax.set_title(title)
         else:
             settings = selected_settings[name]
-            ax.set_title(name, pad=17)
+            ax.set_title(title, pad=17)
             ax.text(
                 0.5, 1.035, f"{settings['vectors'] // 1000:,}k vectors · {settings['nlist']} lists · "
                 f"{settings['nprobe']} probes · {settings['candidate_cap']:,} candidates",
@@ -245,18 +250,18 @@ def plot_selectivity_comparison(output, rows, *, include_recall=False, selected_
         is_recall = field == "mean_filtered_recall"
         shared_y = row[0] if is_recall else first
         row[0].set_ylabel(ylabel)
-        for column, (ax, name) in enumerate(zip(row, DATASETS.values())):
+        for column, (ax, name) in enumerate(zip(row, dataset_titles)):
             if ax is not shared_y:
                 ax.sharey(shared_y)
             ax.tick_params(labelleft=column == 0)
-            for (method, (label, color)), (line, marker, size), offset in zip(METHODS.items(), line_styles, bar_offsets):
+            for (method, (label, color)), (line, marker, size), offset in zip(methods.items(), line_styles, bar_offsets):
                 values = [by_group.get((name, method, target), {}).get(field, np.nan) for target in targets]
-                label = labels.get(method, label)
+                label = COMPARISON_LABELS.get(method, label)
                 if bars:
                     ax.bar(positions + offset, values, color=color, width=bar_width, label=label)
                 elif mark_style == "points":
                     ax.plot(positions, values, color=color, linestyle="none", marker=marker, markersize=size,
-                            markerfacecolor=color if method == "two_cutoff" else "none", label=label)
+                            markerfacecolor=color if method == proposed else "none", label=label)
                 else:
                     ax.plot(positions, values, color=color, linestyle=line, marker=marker,
                             markersize=3.8, linewidth=1.5, label=label)
@@ -297,35 +302,34 @@ def plot_selectivity_comparison(output, rows, *, include_recall=False, selected_
         save_figure(fig, output, "07-tail-latency-by-selectivity")
 
 
-def plot_shared_tradeoff(output, rows):
+def plot_shared_tradeoff(output, rows, *, methods=METHODS, dataset_titles=None):
     overall = {(row["dataset"], row["method"]): row for row in rows}
-    markers = {"pre_exact": ("o", 30), "ivf_post": ("s", 30),
-               "global_adaptive": ("^", 60), "two_cutoff": ("D", 23)}
-    labels = {"global_adaptive": "Global-only", "two_cutoff": "Two-cutoff (proposed)"}
+    dataset_titles = dataset_titles or {name: name for name in DATASETS.values()}
+    markers = (("o", 30), ("s", 30), ("^", 60), ("D", 23))
     target_color = "#65758B"
     fig, axes = plt.subplots(2, 3, figsize=(10.6, 5), sharex=True, sharey=True,
                              gridspec_kw={"wspace": 0.15, "hspace": 0.20})
-    for column, dataset in enumerate(DATASETS.values()):
-        axes[0, column].set_title(dataset)
+    for column, (dataset, title) in enumerate(dataset_titles.items()):
+        axes[0, column].set_title(title)
         for ax, percentile in zip(axes[:, column], (90, 95)):
             field = f"p{percentile}_latency_ms"
             ax.axvspan(0.9, 1.04, color="#DDEDE6", alpha=0.55, zorder=0)
             ax.axvline(0.9, color=target_color, linestyle="--", linewidth=0.85, zorder=1)
             ax.grid(axis="y")
-            for method, (label, color) in METHODS.items():
+            for (method, (label, color)), (marker, size) in zip(methods.items(), markers, strict=True):
                 row = overall[dataset, method]
-                marker, size = markers[method]
                 ax.scatter(row["mean_filtered_recall"], row[field], color=color, marker=marker,
                            s=size, facecolor="none" if method == "global_adaptive" else color,
-                           linewidth=1.2, label=labels.get(method, label), zorder=3)
+                           linewidth=1.2, label=COMPARISON_LABELS.get(method, label), zorder=3)
 
     # Label the main paired p90 comparison directly for a presentation audience.
-    for method, offset in (("global_adaptive", (-10, 4)), ("two_cutoff", (-10, -3))):
+    youtube_panel = axes[0, list(dataset_titles).index("YouTube-8M")]
+    for method, offset in (("global_adaptive", (-10, 4)), (next(reversed(methods)), (-10, -3))):
         row = overall["YouTube-8M", method]
-        axes[0, 1].annotate(f"{row['p90_latency_ms']:.2f} ms",
-                            (row["mean_filtered_recall"], row["p90_latency_ms"]),
-                            xytext=offset, textcoords="offset points", ha="right", va="center",
-                            color=METHODS[method][1], fontsize=8, fontweight="bold")
+        youtube_panel.annotate(f"{row['p90_latency_ms']:.2f} ms",
+                               (row["mean_filtered_recall"], row["p90_latency_ms"]),
+                               xytext=offset, textcoords="offset points", ha="right", va="center",
+                               color=methods[method][1], fontsize=8, fontweight="bold")
 
     first = axes[0, 0]
     first.set(yscale="log", xlim=(0.0, 1.04))
@@ -346,12 +350,12 @@ def plot_shared_tradeoff(output, rows):
     save_figure(fig, output, "09-shared-recall-latency-tradeoff")
 
 
-def youtube_selectivity_panels(table, field, height, *, monochrome=False):
+def youtube_selectivity_panels(table, field, height, *, monochrome=False, methods=METHODS):
     targets = sorted(SELECTIVITY_TARGETS)
     fig, axes = plt.subplots(2, 2, figsize=(7, height), sharex=True, sharey=True)
     is_recall = field == "mean_filtered_recall"
     line_color, reference_color = ("black", "#525252") if monochrome else ("#243447", "#64748B")
-    for panel, ax, (method, (label, _)) in zip("abcd", axes.flat, METHODS.items()):
+    for panel, ax, (method, (label, _)) in zip("abcd", axes.flat, methods.items()):
         ax.plot(
             targets, [value(table, method, field, target=target) for target in targets],
             color=line_color, marker="o", markersize=3.8, linewidth=1.35,
@@ -369,7 +373,7 @@ def youtube_selectivity_panels(table, field, height, *, monochrome=False):
     return fig, first
 
 
-def plot_youtube_selectivity(output, tables):
+def plot_youtube_selectivity(output, tables, *, methods=METHODS):
     run = "100k-overfetch50"
     table = tables[run, "youtube8m"]
     targets = sorted(SELECTIVITY_TARGETS)
@@ -377,7 +381,7 @@ def plot_youtube_selectivity(output, tables):
         ("mean_filtered_recall", "Mean Recall@10", "05-youtube-recall-by-match-rate"),
         ("p95_latency_ms", "p95 latency (ms, log scale)", "06-youtube-p95-by-match-rate"),
     ):
-        fig, first = youtube_selectivity_panels(table, field, height=4.7)
+        fig, first = youtube_selectivity_panels(table, field, height=4.7, methods=methods)
         is_recall = field == "mean_filtered_recall"
         first.set(xscale="log", xlim=(0.000075, 0.67))
         first.set_xticks(targets, [f"{100 * target:g}%" for target in targets])
@@ -398,7 +402,7 @@ def plot_youtube_selectivity(output, tables):
         save_figure(fig, output, filename)
 
 
-def plot_acm_youtube_selectivity(output, tables):
+def plot_acm_youtube_selectivity(output, tables, *, methods=METHODS):
     output.mkdir(parents=True, exist_ok=True)
     table = tables["100k-overfetch50", "youtube8m"]
     with plt.rc_context({
@@ -410,7 +414,7 @@ def plot_acm_youtube_selectivity(output, tables):
             ("mean_filtered_recall", "Mean Recall@10", "youtube-recall"),
             ("p95_latency_ms", "p95 latency (ms)", "youtube-p95-latency"),
         ):
-            fig, first = youtube_selectivity_panels(table, field, height=3.4, monochrome=True)
+            fig, first = youtube_selectivity_panels(table, field, height=3.4, monochrome=True, methods=methods)
             first.set(xlim=(-0.013, 0.526), xticks=np.linspace(0, 0.5, 6))
             first.xaxis.set_major_formatter(PercentFormatter(1, decimals=0))
             if field == "p95_latency_ms":
@@ -482,8 +486,8 @@ def plot_shortfalls(output, results_dir):
     save_figure(fig, output, "03-shortfalls-and-estimation")
 
 
-def plot_tradeoffs(output, tables):
-    planners = ("global_adaptive", "two_cutoff")
+def plot_tradeoffs(output, tables, *, methods=METHODS):
+    planners = ("global_adaptive", next(reversed(methods)))
     marks = {(NLIST, 4): "o", (NLIST, 16): "s"}
     fig, axes = plt.subplots(1, 3, figsize=(10.7, 3.8), sharex=True, sharey=True, gridspec_kw={"wspace": 0.18})
     minimum_recall = 0.88
@@ -505,7 +509,7 @@ def plot_tradeoffs(output, tables):
                 ax.plot(*zip(*coordinates), color="#B2BFCC", linewidth=0.8, zorder=2)
                 for method, (latency, recall) in zip(planners, coordinates):
                     minimum_recall = min(minimum_recall, recall)
-                    color = METHODS[method][1]
+                    color = methods[method][1]
                     ax.scatter(
                         latency, recall, marker=marker, facecolors=color if run == "100k" else "none",
                         edgecolors=color, s=43, linewidths=1.25, zorder=3,
@@ -514,8 +518,8 @@ def plot_tradeoffs(output, tables):
     label_log_ticks(axes[0].xaxis)
     fig.supxlabel("p95 latency (ms, log scale)", y=0.19, fontsize=10)
     handles = [
-        Line2D([0], [0], marker="o", color="none", markeredgecolor=METHODS[mode][1],
-               markerfacecolor=METHODS[mode][1], label=METHODS[mode][0])
+        Line2D([0], [0], marker="o", color="none", markeredgecolor=methods[mode][1],
+               markerfacecolor=methods[mode][1], label=methods[mode][0])
         for mode in planners
     ]
     handles += [
@@ -532,6 +536,47 @@ def plot_tradeoffs(output, tables):
                bbox_to_anchor=(0.5, 0.005))
     fig.subplots_adjust(bottom=0.29)
     save_figure(fig, output, "04-planner-tradeoffs")
+
+
+def plot_scaling(output, rows, *, methods=METHODS):
+    data = {(row["dataset"], int(row["vectors"]), row["method"]): row
+            for row in rows if not row["target_selectivity"]}
+    sizes = (100_000, 500_000, 1_000_000)
+    fig, axes = plt.subplots(3, 3, figsize=(10.6, 6.7), sharex=True,
+                            gridspec_kw={"wspace": 0.15, "hspace": 0.22})
+    styles = (("-", "o"), ("--", "s"), ("-.", "^"), ("-", "D"))
+    metrics = (("p90_ms", "p90 (ms, log scale)"), ("p95_ms", "p95 (ms, log scale)"),
+               ("recall_at_10", "Mean Recall@10"))
+    first = axes[0, 0]
+    for column, dataset in enumerate(DATASETS.values()):
+        axes[0, column].set_title(dataset)
+        for row, (field, ylabel) in enumerate(metrics):
+            ax = axes[row, column]
+            shared = axes[2, 0] if row == 2 else first
+            if ax is not shared:
+                ax.sharey(shared)
+            if column == 0:
+                ax.set_ylabel(ylabel)
+            ax.tick_params(labelleft=column == 0)
+            for (method, (name, color)), (line, marker) in zip(methods.items(), styles, strict=True):
+                available = [size for size in sizes if (dataset, size, method) in data]
+                ax.plot(available, [float(data[dataset, size, method][field]) for size in available], color=color,
+                        linestyle=line, marker=marker, markersize=4.2, label=COMPARISON_LABELS.get(method, name))
+            ax.grid(axis="y")
+            if row == 2:
+                ax.axhline(0.9, color="#64748B", linestyle=":", linewidth=0.9, zorder=1)
+    first.set(yscale="log", xlim=(50_000, 1_050_000))
+    first.set_xticks(sizes, ("100k", "500k", "1M"))
+    label_log_ticks(first.yaxis)
+    first.minorticks_off()
+    axes[2, 0].set(ylim=(-0.03, 1.05), yticks=(0, 0.25, 0.5, 0.75, 0.9, 1))
+    axes[2, 0].yaxis.set_major_formatter(PercentFormatter(1))
+    fig.suptitle("64 IVF lists · 4 probes · 500 candidates · Matched query and filter cases", fontsize=10)
+    fig.supxlabel("Database vectors", y=0.09, fontsize=10)
+    fig.legend(*first.get_legend_handles_labels(), loc="lower center", ncol=4, frameon=False,
+               bbox_to_anchor=(0.5, 0.01))
+    fig.subplots_adjust(left=0.095, right=0.985, bottom=0.17, top=0.90)
+    save_figure(fig, output, "scaling-shared-settings")
 
 
 def main():

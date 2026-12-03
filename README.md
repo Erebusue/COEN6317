@@ -4,6 +4,14 @@ This project implements the COEN6317 proposal, *Attribute Distribution-Aware Ada
 
 The [code walkthrough](docs/README.md) traces one query end to end and explains the source alongside its original line numbers.
 
+## Presentation results
+
+The staged planner figures show the overall recall and latency trade-off, the breakdown by target match rate, and scaling to larger datasets. [Results gallery and settings](reference/staged-planner/FIGURES.md) · [Staged planner results](reference/staged-planner/README.md) · [Two-cutoff results](reference/two-cutoff/README.md)
+
+[![Overall recall against p90 and p95 latency for the four methods on all three datasets](reference/staged-planner/figures/09-shared-recall-latency-tradeoff.png)](reference/staged-planner/FIGURES.md#presentation-figures)
+
+Figure 09 uses an IVF shortlist capped at 500 candidates per query before applying the metadata filter.
+
 ## Reproduce the presentation results
 
 Run from the repository root on a machine with Bash, Python 3.14, and a Faiss CPU wheel. The first run downloads public dataset slices, so it needs internet access, either `curl` or `wget`, and roughly 3 GB of free disk space.
@@ -37,6 +45,8 @@ python scripts/plot_proposal_results.py reference/two-cutoff \
 ```
 
 Use the reference snapshot for the exact numbers reported in the presentation. Live measurements depend on hardware and system load. The planners fit their thresholds from validation latency, so a fresh run can also choose different routes and produce different adaptive recall.
+
+The staged gallery includes a separate command to regenerate its figures from the recorded CSVs. [Staged figure regeneration](reference/staged-planner/FIGURES.md#regenerate-from-the-saved-csvs)
 
 ## Explore saved experiments
 
