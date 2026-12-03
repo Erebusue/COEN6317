@@ -16,11 +16,14 @@ ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = Path(__file__).with_name("experiment_explorer.html")
 PILOT = ROOT / "pilot"
 RESULTS = ROOT / "results"
-REFERENCE = ROOT / "reference" / "proposal-study"
-DEFAULT_ROOTS = (PILOT, REFERENCE, ROOT / "pilot_results", RESULTS)
+REFERENCE = ROOT / "reference" / "two-cutoff"
+OLD_REFERENCE = ROOT / "reference" / "proposal-study"
+DEFAULT_ROOTS = (PILOT, REFERENCE, OLD_REFERENCE, ROOT / "pilot_results", RESULTS)
 STUDY_NAMES = {
+    REFERENCE: "Two-cutoff presentation results",
+    PILOT / "reproduced-two-cutoff": "Reproduced two-cutoff study",
     PILOT / "faiss-study": "Faiss presentation study",
-    REFERENCE: "Recorded presentation snapshot",
+    OLD_REFERENCE: "Original AND presentation snapshot",
     PILOT / "larger-study": "Scaling to 500,000 vectors",
     PILOT / "million-study": "Scaling to 1 million vectors",
     PILOT / "cosine-study": "Cosine study before the Faiss refactor",
@@ -30,6 +33,7 @@ STUDY_NAMES = {
     RESULTS / "demo": "Demo",
 }
 ARTIFACTS = ("metadata.json", "summary.csv", "policies.json", "builds.csv", "calibration.csv", "query_trials.csv")
+PRESENTATION_METHODS = {"pre_exact", "ivf_post", "global_adaptive", "two_cutoff"}
 SUMMARY_FIELDS = {"method", "nlist", "nprobe", "predicate_kind", "target_selectivity",
                   "mean_filtered_recall", "p95_latency_ms"}
 FIGURE_NAMES = {
@@ -45,6 +49,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=RESULTS / "benchmark-explorer.html")
     parser.add_argument("--include", type=Path, action="append", default=[],
                         help="also scan this run or study directory, repeat for multiple paths")
+    parser.add_argument("--include-archive", action="store_true", help="include earlier planner experiments")
     args = parser.parse_args()
     roots = (*DEFAULT_ROOTS, *(path.resolve() for path in args.include))
     for path in args.include:
@@ -52,9 +57,9 @@ def main() -> None:
             parser.error(f"experiment directory does not exist: {path}")
 
     output = args.output.resolve()
-    studies = collect_studies(roots, output.parent)
+    studies = collect_studies(roots, output.parent, include_archive=args.include_archive)
     if not studies:
-        parser.exit(1, "No saved runs found. Each run needs metadata.json and summary.csv.\n")
+        parser.exit(1, "No matching saved runs. Use --include-archive to browse earlier experiments.\n")
 
     data = json.dumps(studies, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     data = data.replace("<", "\\u003c")  # Keep embedded JSON inside its script element.
@@ -68,7 +73,7 @@ def main() -> None:
     print(f"Saved {run_count} runs across {study_count} {study_label} to {output}")
 
 
-def collect_studies(roots: tuple[Path, ...], output_dir: Path) -> list[dict]:
+def collect_studies(roots: tuple[Path, ...], output_dir: Path, *, include_archive: bool) -> list[dict]:
     groups = {}
     seen = set()
     for root in roots:
@@ -86,21 +91,26 @@ def collect_studies(roots: tuple[Path, ...], output_dir: Path) -> list[dict]:
                 continue
 
             seen.add(run_path)
+            methods = {row["method"] for row in run["summary"]}
+            archived = run["metadata"].get("local_planner") != "two_cutoff" or methods != PRESENTATION_METHODS
+            if archived and not include_archive:
+                continue
             relative = Path(folder).relative_to(root)
             study = root
             if root in (PILOT, RESULTS) and relative.parts and relative.parts[0] != "results":
                 study = root / relative.parts[0]
-            groups.setdefault(study, []).append(run)
+            groups.setdefault((archived, study), []).append(run)
 
-    order = list(STUDY_NAMES)
-    return [
-        {
-            "name": STUDY_NAMES.get(path, path.name.replace("-", " ").replace("_", " ").capitalize()),
-            "runs": groups[path],
+    order = {path: position for position, path in enumerate(STUDY_NAMES)}
+    studies = []
+    for archived, path in sorted(groups, key=lambda item: (item[0], order.get(item[1], len(order)), item[1])):
+        name = STUDY_NAMES.get(path, path.name.replace("-", " ").replace("_", " ").capitalize())
+        studies.append({
+            "name": f"Archive · {name}" if archived else name,
+            "runs": groups[archived, path],
             "figures": read_figures(path / "figures"),
-        }
-        for path in sorted(groups, key=lambda path: (order.index(path) if path in order else len(order), path))
-    ]
+        })
+    return studies
 
 
 def read_run(path: Path, output_dir: Path) -> dict:

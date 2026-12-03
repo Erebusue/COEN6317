@@ -7,5 +7,6 @@ dist/
 data/
 results/
 !/reference/proposal-study/results/
+!/reference/two-cutoff/results/
 
 pilot/

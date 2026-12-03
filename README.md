@@ -6,7 +6,7 @@ The [code walkthrough](docs/README.md) traces one query end to end and explains 
 
 ## Reproduce the presentation results
 
-Run from the repository root on a machine with Bash, Python 3.14, and a Faiss CPU wheel. The first run downloads public dataset slices, so it needs internet access, either `curl` or `wget`, and roughly 3 GB of free disk space. The recorded run used Python 3.14.4 and took about eight minutes with the datasets already prepared.
+Run from the repository root on a machine with Bash, Python 3.14, and a Faiss CPU wheel. The first run downloads public dataset slices, so it needs internet access, either `curl` or `wget`, and roughly 3 GB of free disk space.
 
 ```bash
 python3.14 -m venv .venv
@@ -15,25 +15,25 @@ python -m pip install -c scripts/proposal-study-constraints.txt -e '.[public-dat
 bash scripts/reproduce_proposal_study.sh
 ```
 
-The runner prepares YFCC10M, YouTube-8M, and LAION-400M at their pilot sizes and at 100,000 base vectors. Each larger subset retains its original base rows and 200 query vectors. For each family it runs the four methods at both sizes with 100 IVF candidates, then repeats the 100,000-vector run with 500 candidates. It uses cosine distance for every dataset, seed 42, one CPU thread, three timing repetitions, 32 and 64 lists, and 4 and 16 probes.
+The runner prepares 100,000 base vectors each for YFCC10M, YouTube-8M, and LAION-400M. The subsets retain the pilot base rows and 200 query vectors. Each dataset uses 64 lists, four or 16 probes, and 100 or 500 IVF candidates. Timing uses cosine distance, seed 42, one CPU thread, and three repetitions per query and method. The global baseline fits against 90% mean validation recall. The two-cutoff planner uses a 92% validation floor for the 90% held-out target.
 
 | Path | Contents |
 | --- | --- |
 | `pilot/data/` | Prepared pilot subsets and cached source shards |
-| `pilot/reproduced-study/data/` | Prepared expanded subsets and intermediate inputs |
-| `pilot/reproduced-study/results/` | Trial logs, summaries, calibration, fitted policies, and build measurements for the nine runs |
-| `pilot/reproduced-study/overview.csv` | Overall recall, latency, and diagnostic metrics |
-| `pilot/reproduced-study/figures/` | Presentation graphs in PNG and SVG formats |
+| `pilot/reproduced-two-cutoff/data/` | Prepared expanded subsets and intermediate inputs |
+| `pilot/reproduced-two-cutoff/results/` | Trial logs, summaries, calibration, fitted policies, and build measurements for the six runs |
+| `pilot/reproduced-two-cutoff/overview.csv` | Overall recall, latency, and diagnostic metrics |
+| `pilot/reproduced-two-cutoff/figures/` | Presentation graphs in PNG and SVG formats |
 
 Rerunning the command reuses prepared datasets and refreshes the measurements. To use different locations, pass the study directory and pilot-data directory as arguments. Pass `--prepare-only` before the paths to download and prepare inputs by themselves.
 
 ### Regenerate the graphs from the recorded run
 
-The repository includes the compact [presentation reference snapshot](reference/proposal-study/README.md). This command regenerates the figures and comparison table from the recorded measurements without dataset downloads or a fresh benchmark. Use the environment above. If you only need the figures, you can install `'.[figures]'` with the same constraints file.
+The repository includes a [two-cutoff presentation snapshot](reference/two-cutoff/README.md) with the figures and recorded measurements. To regenerate the figures and comparison table from the saved data, use the environment above or install `'.[figures]'` with the same constraints file.
 
 ```bash
-python scripts/plot_proposal_results.py reference/proposal-study \
-  --output-dir results/presentation-reference
+python scripts/plot_proposal_results.py reference/two-cutoff \
+  --output-dir results/two-cutoff-presentation
 ```
 
 Use the reference snapshot for the exact numbers reported in the presentation. Live measurements depend on hardware and system load. The planners fit their thresholds from validation latency, so a fresh run can also choose different routes and produce different adaptive recall.
@@ -50,7 +50,7 @@ Open `results/benchmark-explorer.html` in a browser. Pick a study, run, and IVF 
 
 If you opened `scripts/experiment_explorer.html`, follow its link to the generated explorer. If your editor's preview blocks JavaScript, open `results/benchmark-explorer.html` in Chrome or Firefox.
 
-The explorer reads the saved benchmark summaries and metadata, including the checked-in presentation snapshot. It works offline and uses only Python's standard library. Rerun the command to pick up new results. Add `--include /path/to/experiment` for runs saved outside the project's usual results folders.
+The explorer opens the recorded two-cutoff runs by default. It works offline and uses only Python's standard library. Rerun the command to pick up new results. Add `--include /path/to/experiment` for runs saved elsewhere, or pass `--include-archive` to browse earlier planners in studies labeled **Archive**.
 
 ## Run the smaller three-dataset pilot
 
@@ -71,14 +71,14 @@ The pilot uses cosine distance on YFCC10M, YouTube-8M, and LAION-400M. The scrip
 
 `attributes.py` keeps sparse categorical counts and configurable numeric histograms globally and per list. The range estimator interpolates within populated bins. For conjunctions it multiplies marginal probabilities within each scope. The local estimate is a size-weighted average of the probed lists. Local estimates can be inaccurate when attributes remain correlated inside a list or when a narrow range cuts through a coarse bin.
 
-`planner.py` fits two rules independently on validation queries for each index configuration. The global rule uses a threshold on estimated global selectivity. The local rule also considers estimated local selectivity and the expected number of matches across the probed lists. Each fits the fastest rule by mean validation latency subject to a mean validation Recall@K target. The exact path is always available. The benchmark times centroid probing and selectivity estimation when the selected method performs them. The local method reuses the chosen list IDs when it routes to post-filtering.
+`planner.py` fits a global-only baseline and the proposed two-cutoff rule on validation queries for each IVF configuration. The proposed planner probes the nearest lists and estimates local selectivity. At or above the upper cutoff it uses IVF post-filtering. At or below the lower cutoff it uses exact pre-filtering. Between the cutoffs it estimates global selectivity and chooses IVF when the local estimate is at least as high as the global estimate. Both planners minimize mean validation latency subject to their recall floors. The benchmark charges for the work each planner performs, and the two-cutoff planner reuses the probed lists when it chooses IVF. [Editable two-cutoff flowchart](docs/Best_Planner.drawio)
 
 | Method | Execution |
 | --- | --- |
 | `pre_exact` | Apply the predicate to the database metadata, score all matching rows, return the closest `k` |
 | `ivf_post` | Probe `nprobe` lists, score all rows in those lists, keep the nearest `k × overfetch`, then apply the predicate |
 | `global_adaptive` | Route between the two paths using the global estimate |
-| `local_adaptive` | Route using the global and query-local estimates |
+| `two_cutoff` | Route using two local cutoffs and a global comparison between them |
 
 For an individual query, load the prepared YFCC dataset and choose its most frequent image tag as a predicate.
 
@@ -96,7 +96,7 @@ answer = index.post_filter(sample.queries[0], predicate, k=10, nprobe=4)
 print(answer.ids, answer.distances)
 ```
 
-`policies.json` contains the fitted thresholds and their validation metrics. A saved local policy can be instantiated with `RoutingPolicy(**record["local_adaptive"])`. Supply `estimate_global(predicate)`, `estimate_local(predicate, lists)`, and local selectivity times `index.list_sizes[lists].sum()` to `policy.choose()`. Then call `pre_filter` or `post_filter`, passing `lists=lists` to reuse the probe in the latter.
+`policies.json` contains the fitted thresholds and validation metrics. Load the proposed rule with `TwoCutoffPolicy(**record["two_cutoff"])`. Pass the local estimate to `policy.choose()`. A return value of `None` requests the global estimate for the middle interval. Supply both estimates on the second call. A policy with null cutoffs selects exact search immediately. The CLI sets the two-cutoff validation floor with `--two-cutoff-recall-floor` and uses the higher of that floor and `--target-recall` when fitting.
 
 ## Pilot datasets
 
@@ -123,7 +123,7 @@ The benchmark targets 50%, 10%, 1%, 0.1%, and 0.01% global selectivity using fea
 | `policies.json` | Learned thresholds and validation results |
 | `metadata.json` | Dataset provenance, split counts, configuration, software versions, and workload coverage |
 
-Index memory reports the logical bytes for vectors, centroids, IDs, the Faiss direct map, list sizes, and metadata and statistics buffers. Allocation overhead, transient buffers, and process RSS are outside that measure. Exact pre-filtering temporarily retrieves the matching vectors. Latency includes planning and retrieval, while evaluation and CSV generation take place outside the timed query. The current cosine pilot measurements are included in the [presentation reference](reference/proposal-study/README.md). [PILOT.md](PILOT.md) describes the original pilot.
+Index memory reports the logical bytes for vectors, centroids, IDs, the Faiss direct map, list sizes, and metadata and statistics buffers. Allocation overhead, transient buffers, and process RSS are outside that measure. Exact pre-filtering temporarily retrieves the matching vectors. Latency includes planning and retrieval, while evaluation and CSV generation take place outside the timed query. See the [current presentation results](reference/two-cutoff/README.md) and the [original pilot archive](PILOT.md).
 
 ## Quick YFCC demo
 

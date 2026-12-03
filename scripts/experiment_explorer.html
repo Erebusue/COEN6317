@@ -205,7 +205,8 @@
       pre_exact: ["Exact pre-filter", "#677d78"],
       ivf_post: ["IVF post-filter", "#a15b2c"],
       global_adaptive: ["Global adaptive", "#367f75"],
-      local_adaptive: ["Local adaptive", "#194c3e"],
+      two_cutoff: ["Two-cutoff planner", "#194c3e"],
+      local_adaptive: ["Original AND planner", "#194c3e"],
     };
     const methodOrder = Object.keys(methodInfo);
     const studyPicker = byId("study");
@@ -371,16 +372,23 @@
       byId("policy-note").textContent = policy
         ? `${format(policy.calibration_cases, 0)} eligible validation cases out of ${format(policy.validation_cases, 0)}`
         : "";
-      const policies = ["global_adaptive", "local_adaptive"].flatMap(method => {
+      const twoCutoff = metadata.local_planner === "two_cutoff";
+      const policies = ["global_adaptive", twoCutoff ? "two_cutoff" : "local_adaptive"].flatMap(method => {
         const result = policy?.[method];
         if (!result) return [];
-        const local = method === "local_adaptive";
-        return [[methodName(method), result.global_threshold > 1 ? "Exact only" : percent(result.global_threshold),
-          local ? percent(result.local_threshold) : "—", local ? format(result.minimum_expected_matches, 1) : "—",
+        const cutoffs = method === "two_cutoff"
+          ? ["—", result.lower_local_threshold === null ? "Exact only" : percent(result.lower_local_threshold),
+            percent(result.upper_local_threshold)]
+          : [result.global_threshold > 1 ? "Exact only" : percent(result.global_threshold),
+            method === "local_adaptive" ? percent(result.local_threshold) : "—",
+            method === "local_adaptive" ? format(result.minimum_expected_matches, 1) : "—"];
+        return [[methodName(method), ...cutoffs, percent(result.target_recall),
           percent(result.validation_recall), milliseconds(numeric(result.validation_mean_latency_ns) === null
             ? null : result.validation_mean_latency_ns / 1e6), percent(result.validation_post_fraction)]];
       });
-      table("policy-results", ["Planner", "Global cutoff", "Local cutoff", "Minimum expected matches",
+      const localHeaders = twoCutoff ? ["Lower local cutoff", "Upper local cutoff"]
+        : ["Local cutoff", "Minimum expected matches"];
+      table("policy-results", ["Planner", "Global cutoff", ...localHeaders, "Validation floor",
         "Validation recall", "Mean validation latency", "Validation IVF share"], policies);
       const nlist = configPicker.value.split("/")[0];
       table("build-results", ["Lists", "Total build", "Statistics build", "Retained memory"],

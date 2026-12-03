@@ -1,0 +1,46 @@
+[
+  {
+    "dataset": "YFCC10M",
+    "nlist": 64,
+    "nprobe": 4,
+    "validation_cases": 100,
+    "calibration_cases": 100,
+    "global_adaptive": {
+      "global_threshold": 0.0969,
+      "validation_recall": 0.931,
+      "validation_mean_latency_ns": 316379.89,
+      "validation_post_fraction": 0.4,
+      "target_recall": 0.9
+    },
+    "two_cutoff": {
+      "lower_local_threshold": 0.014503369469674773,
+      "upper_local_threshold": 0.08575197889182058,
+      "validation_recall": 0.9330000000000002,
+      "validation_mean_latency_ns": 398601.32,
+      "validation_post_fraction": 0.4,
+      "target_recall": 0.92
+    }
+  },
+  {
+    "dataset": "YFCC10M",
+    "nlist": 64,
+    "nprobe": 16,
+    "validation_cases": 100,
+    "calibration_cases": 100,
+    "global_adaptive": {
+      "global_threshold": 0.0969,
+      "validation_recall": 0.948,
+      "validation_mean_latency_ns": 644171.63,
+      "validation_post_fraction": 0.4,
+      "target_recall": 0.9
+    },
+    "two_cutoff": {
+      "lower_local_threshold": 0.013444213444213444,
+      "upper_local_threshold": 0.08291420657482323,
+      "validation_recall": 0.93,
+      "validation_mean_latency_ns": 725435.24,
+      "validation_post_fraction": 0.42,
+      "target_recall": 0.92
+    }
+  }
+]

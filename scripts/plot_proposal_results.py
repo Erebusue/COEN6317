@@ -9,7 +9,7 @@ from statistics import mean
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
-from matplotlib.ticker import FuncFormatter, LogLocator, PercentFormatter
+from matplotlib.ticker import FuncFormatter, LogLocator, MaxNLocator, PercentFormatter
 
 
 DATASETS = {"yfcc": "YFCC10M", "youtube8m": "YouTube-8M", "laion": "LAION-400M"}
@@ -17,10 +17,11 @@ METHODS = {
     "pre_exact": ("Exact pre-filter", "#3A4B61"),
     "ivf_post": ("IVF post-filter", "#BC591E"),
     "global_adaptive": ("Global planner", "#1867A0"),
-    "local_adaptive": ("Local planner", "#117A62"),
+    "two_cutoff": ("Two-cutoff planner", "#117A62"),
 }
 DEPTHS = {"100k": 100, "100k-overfetch50": 500}
-RUNS = ("pilot-size", *DEPTHS)
+NLIST = 64
+NPROBE = 4
 SELECTIVITY_TARGETS = (0.5, 0.1, 0.01, 0.001, 0.0001)
 STYLE = {
     "font.family": "DejaVu Sans", "font.size": 10, "axes.labelsize": 10,
@@ -41,11 +42,13 @@ def read_summaries(results_dir):
     tables = {}
     overview = []
     for family in DATASETS:
-        for run in RUNS:
+        for run in DEPTHS:
             directory = results_dir / run / family
             metadata = json.loads((directory / "metadata.json").read_text(encoding="utf-8"))
             rows = [row for row in read_csv(directory / "summary.csv")
-                    if row["predicate_kind"] == "all"]
+                    if row["predicate_kind"] == "all" and row["method"] in METHODS]
+            if {row["method"] for row in rows} != set(METHODS):
+                raise ValueError(f"{directory} needs all four presentation methods, including two_cutoff")
             tables[run, family] = {
                 (
                     row["method"], int(row["nlist"]), int(row["nprobe"]),
@@ -62,7 +65,7 @@ def read_summaries(results_dir):
     return tables, overview
 
 
-def value(table, method, field, nlist=32, nprobe=4, target=None):
+def value(table, method, field, nlist=NLIST, nprobe=NPROBE, target=None):
     key = (method, nlist, nprobe, target)
     if target is not None and key not in table:
         return np.nan  # Leave a gap when the study could not construct a target stratum.
@@ -111,7 +114,8 @@ def plot_overall(output, tables):
         *recall.get_legend_handles_labels(), loc="lower center", ncol=4, frameon=False,
         bbox_to_anchor=(0.5, -0.04),
     )
-    fig.subplots_adjust(bottom=0.24)
+    fig.suptitle(f"100,000 vectors · {NLIST} lists · {NPROBE} probes · 100 IVF candidates", fontsize=10)
+    fig.subplots_adjust(bottom=0.24, top=0.82)
     save_figure(fig, output, "01-overall-recall-tail")
 
 
@@ -152,8 +156,88 @@ def plot_selectivity(output, tables):
     fig.supxlabel("Target global selectivity", y=0.12, fontsize=10)
     handles = [*axes[0, 0].get_legend_handles_labels()[0], axes[1, 0].get_legend_handles_labels()[0][1]]
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.01), ncol=3, frameon=False)
-    fig.subplots_adjust(bottom=0.21, left=0.1, right=0.99, top=0.94)
+    fig.suptitle(f"100,000 vectors · {NLIST} lists · {NPROBE} probes", fontsize=10)
+    fig.subplots_adjust(bottom=0.21, left=0.1, right=0.99, top=0.88)
     save_figure(fig, output, "02-selectivity")
+
+
+def youtube_selectivity_panels(table, field, height, *, monochrome=False):
+    targets = sorted(SELECTIVITY_TARGETS)
+    fig, axes = plt.subplots(2, 2, figsize=(7, height), sharex=True, sharey=True)
+    is_recall = field == "mean_filtered_recall"
+    line_color, reference_color = ("black", "#525252") if monochrome else ("#243447", "#64748B")
+    for panel, ax, (method, (label, _)) in zip("abcd", axes.flat, METHODS.items()):
+        ax.plot(
+            targets, [value(table, method, field, target=target) for target in targets],
+            color=line_color, marker="o", markersize=3.8, linewidth=1.35,
+        )
+        ax.set_title(f"({panel}) {label}", loc="left", fontsize=9)
+        ax.tick_params(labelsize=8)
+        ax.grid(axis="y", linewidth=0.55)
+        if is_recall:
+            ax.axhline(0.90, color=reference_color, linestyle="--", linewidth=0.8, zorder=1)
+
+    first = axes[0, 0]
+    if is_recall:
+        first.set(ylim=(-0.04, 1.055), yticks=np.linspace(0, 1, 5))
+        first.yaxis.set_major_formatter(PercentFormatter(1))
+    return fig, first
+
+
+def plot_youtube_selectivity(output, tables):
+    run = "100k-overfetch50"
+    table = tables[run, "youtube8m"]
+    targets = sorted(SELECTIVITY_TARGETS)
+    for field, ylabel, filename in (
+        ("mean_filtered_recall", "Mean Recall@10", "05-youtube-recall-by-match-rate"),
+        ("p95_latency_ms", "p95 latency (ms, log scale)", "06-youtube-p95-by-match-rate"),
+    ):
+        fig, first = youtube_selectivity_panels(table, field, height=4.7)
+        is_recall = field == "mean_filtered_recall"
+        first.set(xscale="log", xlim=(0.000075, 0.67))
+        first.set_xticks(targets, [f"{100 * target:g}%" for target in targets])
+        if not is_recall:
+            first.set_yscale("log")
+            label_log_ticks(first.yaxis)
+        first.minorticks_off()
+
+        fig.suptitle(f"{DATASETS['youtube8m']} · 100,000 vectors · {NLIST} lists · "
+                     f"{NPROBE} probes · {DEPTHS[run]} IVF candidates", fontsize=9)
+        fig.supxlabel("Target match rate", x=0.55, y=0.077, fontsize=9)
+        fig.supylabel(ylabel, x=0.02, y=0.54, fontsize=9)
+        note = "The 50% target group contains range predicates only."
+        if is_recall:
+            note = "Dashed line marks 90% recall. " + note
+        fig.text(0.55, 0.027, note, ha="center", fontsize=8)
+        fig.subplots_adjust(left=0.135, right=0.98, top=0.89, bottom=0.17, wspace=0.13, hspace=0.28)
+        save_figure(fig, output, filename)
+
+
+def plot_acm_youtube_selectivity(output, tables):
+    output.mkdir(parents=True, exist_ok=True)
+    table = tables["100k-overfetch50", "youtube8m"]
+    with plt.rc_context({
+        "font.family": "STIXGeneral", "pdf.fonttype": 42,
+        "axes.edgecolor": "#595959", "xtick.color": "black", "ytick.color": "black",
+        "text.color": "black", "axes.labelcolor": "black",
+    }):
+        for field, ylabel, filename in (
+            ("mean_filtered_recall", "Mean Recall@10", "youtube-recall"),
+            ("p95_latency_ms", "p95 latency (ms)", "youtube-p95-latency"),
+        ):
+            fig, first = youtube_selectivity_panels(table, field, height=3.4, monochrome=True)
+            first.set(xlim=(-0.013, 0.526), xticks=np.linspace(0, 0.5, 6))
+            first.xaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+            if field == "p95_latency_ms":
+                first.set_ylim(bottom=-0.03 * first.get_ylim()[1])
+                first.yaxis.set_major_locator(MaxNLocator(nbins=5))
+
+            fig.supxlabel("Target match rate", x=0.54, y=0.035, fontsize=9)
+            fig.supylabel(ylabel, x=0.022, y=0.55, fontsize=9)
+            fig.subplots_adjust(left=0.106, right=0.993, top=0.92, bottom=0.15, wspace=0.12, hspace=0.31)
+            fig.savefig(output / f"{filename}.pdf")
+            fig.savefig(output / f"{filename}.png", dpi=220)
+            plt.close(fig)
 
 
 def plot_shortfalls(output, results_dir):
@@ -167,7 +251,7 @@ def plot_shortfalls(output, results_dir):
             rows = read_csv(results_dir / run / family / "query_trials.csv")
             cases = [row for row in rows if (
                 row["nlist"], row["nprobe"], row["method"], row["repetition"]
-            ) == ("32", "4", "ivf_post", "0")]
+            ) == (str(NLIST), str(NPROBE), "ivf_post", "0")]
             probed = mean(int(row["local_matches"]) < int(row["ground_truth_size"]) for row in cases)
             capped = mean(
                 int(row["returned"]) < int(row["ground_truth_size"]) <= int(row["local_matches"])
@@ -208,13 +292,14 @@ def plot_shortfalls(output, results_dir):
         ax.set_xlim(-0.45, len(DATASETS) - 0.55)
         ax.grid(axis="y")
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), frameon=False, fontsize=8)
-    fig.subplots_adjust(bottom=0.29)
+    fig.suptitle(f"100,000 vectors · {NLIST} lists · {NPROBE} probes", fontsize=10)
+    fig.subplots_adjust(bottom=0.29, top=0.81)
     save_figure(fig, output, "03-shortfalls-and-estimation")
 
 
 def plot_tradeoffs(output, tables):
-    planners = ("global_adaptive", "local_adaptive")
-    marks = {(32, 4): "o", (32, 16): "s", (64, 4): "^", (64, 16): "D"}
+    planners = ("global_adaptive", "two_cutoff")
+    marks = {(NLIST, 4): "o", (NLIST, 16): "s"}
     fig, axes = plt.subplots(1, 3, figsize=(10.7, 3.8), sharex=True, sharey=True, gridspec_kw={"wspace": 0.18})
     minimum_recall = 0.88
     for ax, (family, name) in zip(axes, DATASETS.items()):
@@ -255,7 +340,7 @@ def plot_tradeoffs(output, tables):
     ]
     handles += [
         Line2D([0], [0], marker=marker, color="none", markeredgecolor="#435C77",
-               markerfacecolor="none", label=f"{nlist}/{nprobe}")
+               markerfacecolor="none", label=f"{nlist} lists, {nprobe} probes")
         for (nlist, nprobe), marker in marks.items()
     ]
     fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=8,
@@ -266,7 +351,7 @@ def plot_tradeoffs(output, tables):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("study_dir", type=Path, nargs="?", default=Path("pilot/reproduced-study"),
+    parser.add_argument("study_dir", type=Path, nargs="?", default=Path("pilot/reproduced-two-cutoff"),
                         help="study directory containing results/ (default: %(default)s)")
     parser.add_argument("--output-dir", type=Path,
                         help="destination for overview.csv and figures/ (default: study directory)")
@@ -288,7 +373,9 @@ def main():
         plot_selectivity(figures, tables)
         plot_shortfalls(figures, results)
         plot_tradeoffs(figures, tables)
-    print(f"Wrote {len(overview)} overall metric rows and four figures to {output}")
+        plot_youtube_selectivity(figures, tables)
+        plot_acm_youtube_selectivity(figures / "acm", tables)
+    print(f"Wrote {len(overview)} overall metric rows and eight figures to {output}")
 
 
 if __name__ == "__main__":

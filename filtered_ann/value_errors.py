@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Mapping, Sequence
+from dataclasses import astuple
 import io
 from math import isfinite
 from numbers import Integral, Real
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from .benchmark import BenchmarkConfig, CalibrationMeasurement, _TimedResult
     from .datasets import Dataset
     from .index import IVFIndex, SearchResult
-    from .planner import Observation, RoutingPolicy
+    from .planner import Observation
     from .workload import QueryCase, Workload
 
 
@@ -302,6 +303,8 @@ def validate_benchmark_config(config: BenchmarkConfig) -> None:
             raise ValueError(f"{name} must be positive")
     if not 0 <= config.target_recall <= 1:
         raise ValueError("target_recall must be in [0, 1]")
+    if not 0 <= config.two_cutoff_recall_floor <= 1:
+        raise ValueError("two_cutoff_recall_floor must be in [0, 1]")
     if min(config.nprobes) > min(config.nlists):
         raise ValueError("each nlist must have at least one nprobe <= nlist")
     if config.train_size is not None and config.train_size < max(config.nlists):
@@ -402,37 +405,17 @@ def prepare_fit_observations(
     if not 0 <= target_recall <= 1:
         raise ValueError("target_recall must be between 0 and 1")
 
-    columns = np.asarray([
-        (
-            row.global_selectivity,
-            row.local_selectivity,
-            row.expected_local_matches,
-            row.pre_latency_ns,
-            row.post_latency_ns,
-            row.post_recall,
-        )
-        for row in observations
-    ], dtype=np.float64).T
-    global_sel, local_sel, expected, pre_ns, post_ns, post_recall = columns
-    fractions = np.stack((global_sel, local_sel, post_recall))
+    columns = np.asarray([astuple(row) for row in observations], dtype=np.float64).T
+    fractions = columns[:3]
+    timings = columns[3:]
     if (
         not np.isfinite(fractions).all()
         or np.any((fractions < 0) | (fractions > 1))
-        or not np.isfinite([expected, pre_ns, post_ns]).all()
-        or np.any(np.stack((expected, pre_ns, post_ns)) < 0)
+        or not np.isfinite(timings).all()
+        or np.any(timings < 0)
     ):
-        raise ValueError("validation requires finite selectivities, counts, latencies, and recalls")
+        raise ValueError("validation requires finite selectivities, latencies, and recalls")
     return columns
-
-
-def require_fitted_policy(policy: RoutingPolicy | None) -> RoutingPolicy:
-    assert policy is not None  # The exact-only policy always meets the target.
-    return policy
-
-
-def validate_local_k(k: int) -> None:
-    if k <= 0:
-        raise ValueError("k must be positive")
 
 
 # filtered_ann/__main__.py

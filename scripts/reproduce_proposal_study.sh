@@ -16,7 +16,7 @@ if [[ ${1:-} == --help || ${1:-} == -h || $# -gt 2 ]]; then
   exit 0
 fi
 
-study_dir=${1:-pilot/reproduced-study}
+study_dir=${1:-pilot/reproduced-two-cutoff}
 pilot_data_dir=${2:-pilot/data}
 
 if [[ $prepare_only == false ]]; then
@@ -33,12 +33,12 @@ benchmark() {
   local data=$1 output=$2 overfetch=$3
   printf '\nBenchmarking %s with overfetch %s\n' "$data" "$overfetch"
   "$PYTHON" -m filtered_ann benchmark --data "$data" --output "$output" \
-    --nlist 32 64 --nprobe 4 16 --k 10 --overfetch "$overfetch" --bins 32 \
-    --target-recall 0.90 --repetitions 3 --queries-per-case 20 --threads 1 --seed 42
+    --nlist 64 --nprobe 4 16 --k 10 --overfetch "$overfetch" --bins 32 \
+    --target-recall 0.90 --two-cutoff-recall-floor 0.92 \
+    --repetitions 3 --queries-per-case 20 --threads 1 --seed 42
 }
 
 for family in yfcc youtube8m laion; do
-  benchmark "$pilot_data_dir/$family.npz" "$study_dir/results/pilot-size/$family" 10
   benchmark "$study_dir/data/$family.npz" "$study_dir/results/100k/$family" 10
   benchmark "$study_dir/data/$family.npz" "$study_dir/results/100k-overfetch50/$family" 50
 done

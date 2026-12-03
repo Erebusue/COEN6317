@@ -2,6 +2,82 @@
 
 This log records agent-assisted work on the TechTurtles project. Commit links identify where changes landed, including when a team member committed work prepared by an agent. Local experiments and generated materials are labeled separately. Each future agent change should get a dated entry with the purpose, affected files, and verification.
 
+## December 2, 2026
+
+### Experiment handoff
+
+The current benchmark compares exact pre-filter, fixed IVF post-filter, global-only, and two-cutoff on 100,000 vectors each from YFCC10M, YouTube-8M, and LAION-400M. It uses cosine distance, 64 IVF lists, four or 16 search probes, `k=10`, and caps of 100 or 500 IVF candidates (`overfetch=10` or `50`). The runs use 32 histogram bins, 16,384 IVF training vectors, seed 42, one CPU thread, and three timed repetitions of each query and filter. The workload splits query IDs 50/50 for validation and testing, with up to 20 cases per predicate type and target match rate in each split. Target rates are 0.01%, 0.1%, 1%, 10%, and 50%. Global-only fits at 90% mean validation recall and two-cutoff at 92%. The held-out target is 90% Recall@10. [Recorded runs and figures](../reference/two-cutoff/README.md)
+
+The two-cutoff planner reached the held-out target in 12 of 12 timed settings, versus 11 of 12 for global-only. The current figure discussion uses YouTube-8M with 64 lists and a 500-candidate cap. At four probes, two-cutoff moved p90 from 7.95 to 2.44 ms and p95 from 8.55 to 8.29 ms. Mean recall moved from 94.35% to 91.88%, with recall below 90% in the 10% and 50% match-rate groups. At 16 probes, two-cutoff reached 95.42% recall at 8.34 ms p95, and global-only reached 89.08% at 6.85 ms p95. [Percentile table](../reference/two-cutoff/latency-percentiles.csv) · [YouTube-8M per-group summary](../reference/two-cutoff/results/100k-overfetch50/youtube8m/summary.csv) · [ACM figures](../reference/two-cutoff/figures/acm/)
+
+The local side studies separate list granularity, search coverage, and the neighborhood used to estimate selectivity. They used the same three 100k subsets, 32,768 training rows, seed 42, one thread, and up to 10 cases per predicate type and target rate per split.
+
+| Study | Settings and result | Local files |
+| --- | --- | --- |
+| List granularity | 32, 64, and 128 lists, four probes or one eighth of the lists, 100 candidates, one timing repetition. Finer lists increased the local–global selectivity gap at four probes. | `pilot/nlist-study/selectivity-comparison.csv` |
+| Separate planning and search widths | 128 lists, 16, 32, and 64 search probes, 100 or 500 candidates, one timing repetition. Planning with the nearest four lists reached 90% recall in 18 of 18 settings. Planning with the full search neighborhood reached it in 14. | `pilot/coverage-study/coverage-comparison.csv` |
+| Width tuning | 128 lists, planning widths of 2, 4, 8, and 16, search widths of 4, 8, 16, 32, and 64, and both candidate caps. Five validation folds selected settings for three held-out timing repetitions. Independent and tied widths each reached 90% recall on two of the three datasets. | `pilot/tuned-neighborhood-study/held-out-comparison.csv` and `study-metadata.json` |
+
+The current question is whether a narrower planning neighborhood can improve p95 at the same recall and search budget. Resume with the matched workloads and inspect recall by target match rate alongside the aggregate tails. The full confirmation trials are in `pilot/planner-rule-confirmation/results/`, and the side-study runners live beside their CSVs. Git ignores `pilot/`. The presentation snapshot includes the compact percentile table, policy files, and figures for sharing with the team. [Reproduction instructions](../README.md#reproduce-the-presentation-results)
+
+### ACM conference figure exports
+
+Added linear-axis, monochrome versions of the YouTube-8M recall and p95 panels as seven-inch-wide vector PDFs. Used a shared figure builder with the presentation plots and added a two-column `acmart` LaTeX snippet with captions and figure descriptions. [ACM figure exports](../reference/two-cutoff/README.md)
+
+### Paper-style YouTube-8M figure panels
+
+Reworked the recall and p95 figures as two 2×2 grids with one panel per search method and shared axes within each figure. Exported both in PNG and SVG and checked the 40 plotted values and the shared axis limits. [Two-cutoff presentation figures](../reference/two-cutoff/README.md)
+
+### YouTube-8M selectivity figures
+
+Added Recall@10 and p95 latency figures for the five target match rates in the 100,000-vector YouTube-8M run at four probes and 500 candidates. Both plots show exact pre-filter, IVF post-filter, global-only, and two-cutoff. Added them to the reproducible plot script and verified all 40 plotted values against the saved summary. [Two-cutoff presentation figures](../reference/two-cutoff/README.md)
+
+### Latency percentile comparison
+
+Calculated p50, p90, p95, p99, and the range across three repetitions of each query and predicate from 31,680 saved trials covering the four current methods. Verified every configuration against the presentation snapshot's trial counts, p50, p95, and Recall@10. The two-cutoff planner had a lower p95 than global-only in two of 12 settings and a lower p99 in four. Increasing two-cutoff from four to 16 probes raised recall in all six comparisons and p95 in five. [48-row percentile table](../reference/two-cutoff/latency-percentiles.csv)
+
+### Independent planning and search width tuning
+
+Compared 144 candidate configurations at 128 IVF lists on the three 100k datasets. Selected probe counts and candidate caps by estimated p95 on five validation folds grouped by query ID, subject to a 92% recall floor. Timed the frozen settings and exact search for 3,960 held-out trials. Independent tuning selected planning/search widths of 2/4 for YFCC10M, 4/8 for YouTube-8M, and 2/8 for LAION-400M, all with 500 candidates. It reached 90% in two of three datasets, as did tied tuning and the tuned global-only baseline. Independent tuning improved recall over tied tuning on YouTube-8M and LAION-400M and fell below 90% on YFCC10M. Saved the validation grid, settings, trial timings, and study metadata under `pilot/tuned-neighborhood-study/`.
+
+### Separate planning and search neighborhoods
+
+Tested 16, 32, and 64 search probes at 128 lists, with 100 and 500 candidates and matched held-out cases across the three 100k-vector subsets. Verified 9,900 trials. Compared the two-cutoff planner using the full search neighborhood with a side variant estimating local selectivity on the nearest four list IDs and reusing the complete probe set for IVF. Both variants used a 92% validation floor. The four-list variant reached 90% held-out recall in 18 of 18 settings, versus 14 of 18 for full-neighborhood planning and 15 of 18 for global-only. All four additional passes occurred on YouTube-8M. Results and runner are under `pilot/coverage-study/`.
+
+### IVF list granularity side study
+
+Compared 32, 64, and 128 lists on the three 100k-vector subsets using the same 32,768 training rows, held-out cases, and 100-candidate cap. Verified 6,600 held-out trials across 15 settings. At four probes, increasing from 32 to 128 lists increased the mean absolute gap between true local and global selectivity from 0.70 to 0.79 percentage points on YFCC10M, 2.12 to 2.66 on YouTube-8M, and 1.21 to 1.74 on LAION-400M. At one eighth of the lists probed, the gaps were similar or slightly smaller. Saved full CSVs and the runner under `pilot/nlist-study/`.
+
+### Two-cutoff presentation cleanup
+
+Replaced the local AND planner in the benchmark with the two-cutoff rule. The rule estimates global selectivity only in the middle interval and fits at a 92% validation floor by default. Exact search, fixed IVF, and global-only routing are the three comparison baselines. Confirmed that the new fitting code reproduces the two-cutoff and global policies for all 20 recorded configurations. Exercised the CLI on all three datasets and both candidate caps.
+
+Created a presentation snapshot and plots from the six timed two-cutoff dataset runs and the 20-setting recall comparison. The explorer shows current runs by default and labels older studies when enabled with `--include-archive`. Updated the reproduction runner and walkthrough to use the current figures and code. [Two-cutoff presentation snapshot](../reference/two-cutoff/README.md)
+
+### Routing rule comparison and editable flowchart
+
+Compared eight rule families and five fitting recall floors with five-fold cross-validation grouped by query vector on 20 saved calibration configurations. Ranked by the number of configurations reaching 90% recall, then geometric mean p95 latency relative to exact search. The local override with a 92% fitting floor led the validation screen. Froze the rules before replaying held-out recall and timed two paired benchmark passes on the same 12 configurations with 100k vectors.
+
+The two-cutoff flowchart with a 92% fitting floor was the only adaptive rule to reach 90% in all 20 held-out replay settings. The lowest recall was 90.83%. It reached the target in all 12 freshly timed settings and had a geometric mean p95 speedup of 6.90× over exact search. The staged rule was faster at 7.47× and reached 90% in 19 of 20 replay settings. It missed on LAION-400M at 500k vectors with four probes and 100 candidates. The flowchart computes the global estimate only when the local estimate is between the fitted cutoffs.
+
+Saved the validation screen, full trial exports, and comparison tables in `pilot/planner-rule-study/` and `pilot/planner-rule-confirmation/`. Added the editable diagram for the highest-recall-coverage rule. [Best planner flowchart](Best_Planner.drawio)
+
+### Local selectivity flowchart experiment
+
+Tested the two-cutoff flowchart as a fifth benchmark method. High local selectivity selects IVF post-filtering, low local selectivity selects exact pre-filtering, and the middle compares global and local selectivity. Fit the cutoffs on validation data under the existing 90% recall target, with the same feature costs as the original local planner. Checked the literal 20% and 80% values by replaying recorded search results.
+
+Verified 39,600 held-out trials across all three 100k-vector datasets, 64 lists, four or 16 probes, and 100 or 500 candidates. With 100 candidates, the fitted flowchart, global-only, and original local planners reached 90% held-out recall in three, six, and four of six settings. With 500 candidates, they reached it in five, five, and four settings. At 500 candidates and 16 probes on YouTube-8M, the flowchart reached 95.42% recall at 8.46 ms p95. Global-only reached 89.08% at 6.79 ms. The middle comparison ran for 89 of 2,640 held-out case and setting combinations across both candidate caps.
+
+Saved the timed and replay comparisons under `pilot/local-band-study/`. The replay covers 32 earlier configurations. The generated explorer includes the six new dataset and candidate-cap runs.
+
+### Local selectivity override experiment
+
+Tested a rule that lets high local selectivity bypass the global cutoff. The experiment fit the override and original planners on the same validation cases, allowed the override to retain the original local rule, and interleaved five methods on held-out cases. Verified 39,600 trials across the three 100k-vector datasets at 32 or 64 lists and four or 16 probes with 100 candidates and a 90% validation recall target. The override was selected in one of 12 settings. Global-only, original local, and override reached 90% held-out recall in 12, nine, and ten settings, respectively.
+
+The selected YouTube-8M setting used 64 lists and 16 probes. The first run gave the override 90.35% recall and 8.86 ms p95, versus 88.85% and 9.12 ms for the original local rule and 92.54% and 9.30 ms for global-only. A fresh calibration and timing repeat covered 3,900 trials on the same workload. It fit different thresholds and produced 88.85% recall and 8.52 ms p95 for the override, 88.85% and 8.50 ms for the original local rule, and 92.54% and 8.92 ms for global-only. An additional replay of 20 archived settings selected the override three times. Two of the three fell below 90% held-out recall. The replay used recorded results for recall.
+
+Saved the experimental runner, full exports, and comparison CSVs locally in `pilot/local-override-study/` and `pilot/local-override-repeat/`. Regenerated the explorer to include both studies.
+
 ## December 1, 2026
 
 ### Benchmark explorer

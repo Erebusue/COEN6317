@@ -1,4 +1,6 @@
-# Recorded presentation measurements
+# Archived presentation measurements for the original AND planner
+
+The [two-cutoff presentation snapshot](../two-cutoff/README.md) contains the current planner and figures. This archive records the earlier three-condition AND planner.
 
 These measurements use Faiss `IndexIVFFlat` with cosine distance for YFCC10M, YouTube-8M, and LAION-400M. The runs used an Intel Core i7-10700 CPU with one benchmark thread, Python 3.14.4, and the package versions in [the study constraints](../../scripts/proposal-study-constraints.txt).
 
@@ -8,9 +10,4 @@ These measurements use Faiss `IndexIVFFlat` with cosine distance for YFCC10M, Yo
 
 Each run includes the original summary, build measurements, policies, and run metadata. The two expanded runs also include the held-out fixed-IVF rows used by the shortfall and estimation figure. Those trial exports contain one row per case at 32 lists and four probes. The [full runner](../../scripts/reproduce_proposal_study.sh) regenerates complete trial and calibration logs from the public data.
 
-After installing the study environment described in the [project README](../../README.md#reproduce-the-presentation-results), run the following from the repository root.
-
-```bash
-python scripts/plot_proposal_results.py reference/proposal-study \
-  --output-dir results/presentation-reference
-```
+Commit `f02ef2d` contains the original benchmark and plotting code for this archive.

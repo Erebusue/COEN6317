@@ -8,6 +8,6 @@ On GitHub, open the file page and select **Download raw file**, then open the sa
 
 [Open the walkthrough file page](Code_Walkthrough.html)
 
-[Read the pilot results](../PILOT.md) · [Explore the 100,000-vector presentation study](../reference/proposal-study/README.md)
+[Explore the two-cutoff presentation results](../reference/two-cutoff/README.md) · [Open the editable planner flowchart](Best_Planner.drawio) · [Read the archived pilot results](../PILOT.md)
 
 [See what agents changed](AGENT_CHANGES.md)

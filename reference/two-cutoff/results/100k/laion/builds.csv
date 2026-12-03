@@ -1,0 +1,2 @@
+dataset,nlist,build_ms,statistics_build_ms,vector_bytes,metadata_bytes,ivf_structure_bytes,statistics_bytes,retained_bytes
+LAION-400M,64,716.229618,76.48553198669106,204800000,38800000,1731584,53372,245384956

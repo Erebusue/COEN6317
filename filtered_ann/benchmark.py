@@ -19,11 +19,11 @@ from threadpoolctl import threadpool_info
 from . import value_errors
 from .datasets import Dataset
 from .index import IVFIndex, SearchResult
-from .planner import Observation, RoutingPolicy, fit_global, fit_local
+from .planner import GlobalPolicy, Observation, TwoCutoffPolicy, fit_global, fit_two_cutoff
 from .workload import SELECTIVITY_TARGETS, QueryCase, build_workload
 
 
-METHODS = ("pre_exact", "ivf_post", "global_adaptive", "local_adaptive")
+METHODS = ("pre_exact", "ivf_post", "global_adaptive", "two_cutoff")
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +40,7 @@ class BenchmarkConfig:
     validation_fraction: float = 0.5
     selectivity_targets: tuple[float, ...] = SELECTIVITY_TARGETS
     queries_per_case: int | None = None
+    two_cutoff_recall_floor: float = 0.92
 
     def __post_init__(self) -> None:
         value_errors.validate_benchmark_config(self)
@@ -85,16 +86,15 @@ def run_benchmark(dataset: Dataset, config: BenchmarkConfig) -> BenchmarkResult:
             ]
             calibration.extend(measurements)
             eligible = value_errors.eligible_calibration_rows(measurements)
-            global_policy = fit_global(
-                [row.observation(use_local=False) for row in eligible], config.target_recall,
-            )
-            local_policy = fit_local(
-                [row.observation(use_local=True) for row in eligible], config.target_recall, k=config.k,
+            observations = [row.observation() for row in eligible]
+            global_policy = fit_global(observations, config.target_recall)
+            local_policy = fit_two_cutoff(
+                observations, max(config.target_recall, config.two_cutoff_recall_floor),
             )
             policies.append({
                 "dataset": dataset.name, "nlist": nlist, "nprobe": nprobe,
                 "validation_cases": len(measurements), "calibration_cases": len(eligible),
-                "global_adaptive": asdict(global_policy), "local_adaptive": asdict(local_policy),
+                "global_adaptive": asdict(global_policy), "two_cutoff": asdict(local_policy),
             })
             for case in workload.test:
                 queries.extend(_evaluate_query(
@@ -106,6 +106,7 @@ def run_benchmark(dataset: Dataset, config: BenchmarkConfig) -> BenchmarkResult:
         "dataset": dataset.name,
         "metric": "cosine",
         "index_backend": "faiss.IndexIVFFlat",
+        "local_planner": "two_cutoff",
         "provenance": dataset.provenance,
         "vectors": len(dataset.vectors),
         "dimension": dataset.vectors.shape[1],
@@ -157,7 +158,7 @@ def _calibrate_query(
         probe_times.append(perf_counter_ns() - started)
 
         started = perf_counter_ns()
-        local_estimate, expected_matches = _local_features(index, case, lists)
+        local_estimate = index.stats.estimate_local(case.predicate, lists)
         local_times.append(perf_counter_ns() - started)
 
         order = ("pre_exact", "ivf_post", "post_with_probes")
@@ -192,7 +193,7 @@ def _calibrate_query(
         actual_global_selectivity=case.actual_selectivity,
         estimated_global_selectivity=global_estimate,
         estimated_local_selectivity=local_estimate,
-        expected_local_matches=expected_matches,
+        expected_local_matches=local_estimate * int(index.list_sizes[lists].sum()),
         global_estimate_ns=int(np.median(global_times)),
         probe_ns=int(np.median(probe_times)),
         local_estimate_ns=int(np.median(local_times)),
@@ -209,8 +210,8 @@ def _evaluate_query(
     case: QueryCase,
     nprobe: int,
     config: BenchmarkConfig,
-    global_policy: RoutingPolicy,
-    local_policy: RoutingPolicy,
+    global_policy: GlobalPolicy,
+    local_policy: TwoCutoffPolicy,
     rng: np.random.Generator,
 ) -> list[QueryTrial]:
     trials = []
@@ -272,8 +273,8 @@ def _measure_trial(
     nprobe: int,
     config: BenchmarkConfig,
     method: str,
-    global_policy: RoutingPolicy,
-    local_policy: RoutingPolicy,
+    global_policy: GlobalPolicy,
+    local_policy: TwoCutoffPolicy,
 ) -> _TimedResult:
     lists = None
     planning_ns = 0
@@ -283,11 +284,15 @@ def _measure_trial(
         global_estimate = index.stats.estimate_global(case.predicate)
         path = global_policy.choose(global_estimate)
         planning_ns = perf_counter_ns() - started
-    elif method == "local_adaptive":
-        lists = index.probe(case.vector, nprobe)
-        global_estimate = index.stats.estimate_global(case.predicate)
-        local_estimate, expected_matches = _local_features(index, case, lists)
-        path = local_policy.choose(global_estimate, local_estimate, expected_matches)
+    elif method == "two_cutoff":
+        path = "pre_exact"
+        if local_policy.lower_local_threshold is not None:
+            lists = index.probe(case.vector, nprobe)
+            local_estimate = index.stats.estimate_local(case.predicate, lists)
+            path = local_policy.choose(local_estimate)
+            if path is None:
+                global_estimate = index.stats.estimate_global(case.predicate)
+                path = local_policy.choose(local_estimate, global_estimate)
         planning_ns = perf_counter_ns() - started
 
     if path == "pre_exact":
@@ -351,20 +356,18 @@ class CalibrationMeasurement:
     post_scan_ns: int
     post_recall: float | None
 
-    def observation(self, *, use_local: bool) -> Observation:
+    def observation(self) -> Observation:
         value_errors.validate_calibration_truth(self.post_recall)
-        planning_ns = self.global_estimate_ns
-        post_ns = self.ivf_post_ns
-        if use_local:
-            planning_ns += self.probe_ns + self.local_estimate_ns
-            post_ns = self.post_scan_ns
         return Observation(
             self.estimated_global_selectivity,
             self.estimated_local_selectivity,
-            self.expected_local_matches,
-            self.pre_exact_ns + planning_ns,
-            post_ns + planning_ns,
             self.post_recall,
+            self.pre_exact_ns,
+            self.ivf_post_ns,
+            self.post_scan_ns,
+            self.global_estimate_ns,
+            self.probe_ns,
+            self.local_estimate_ns,
         )
 
 

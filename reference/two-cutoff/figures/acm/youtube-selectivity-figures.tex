@@ -1,0 +1,29 @@
+% Keep both PDFs beside the main acmart manuscript or adjust the paths below.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{youtube-recall.pdf}
+  \caption{Mean Recall@10 by target match rate on a 100,000-vector YouTube-8M
+    subset with 64 IVF lists, four probes, and a 500-candidate cap. The five
+    target match rates are 0.01\%, 0.1\%, 1\%, 10\%, and 50\%. The dashed line
+    marks the 90\% recall target. The 50\% group uses range predicates only.}
+  \Description{Four panels show exact pre-filter, IVF post-filter, global-only
+    routing, and two-cutoff routing. Exact search stays at 100 percent recall.
+    IVF recall rises from less than 1 percent to 84 percent. Global-only stays
+    at 100 percent through the 1 percent match rate. Two-cutoff reaches 90
+    percent there. Both planners have about 80 to 84 percent recall at the two
+    highest match rates.}
+  \label{fig:youtube-selectivity-recall}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{youtube-p95-latency.pdf}
+  \caption{95th-percentile query latency by target match rate on the same
+    YouTube-8M workload. Every panel uses the same linear latency scale. The
+    50\% group uses range predicates only.}
+  \Description{Exact pre-filter latency rises from 0.15 to 43.5 milliseconds.
+    IVF post-filter stays between 2.3 and 2.5 milliseconds. Global-only and
+    two-cutoff each peak near 9 milliseconds at the 10 percent match rate and
+    drop to around 2.4 milliseconds at the 50 percent match rate.}
+  \label{fig:youtube-selectivity-p95}
+\end{figure*}

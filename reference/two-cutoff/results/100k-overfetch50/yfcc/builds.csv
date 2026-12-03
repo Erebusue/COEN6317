@@ -1,0 +1,2 @@
+dataset,nlist,build_ms,statistics_build_ms,vector_bytes,metadata_bytes,ivf_structure_bytes,statistics_bytes,retained_bytes
+YFCC10M,64,247.295854,22.799753991421312,76800000,4229076,1649664,5085564,87764304
