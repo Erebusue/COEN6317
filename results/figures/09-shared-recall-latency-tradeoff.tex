@@ -1,0 +1,18 @@
+% Place the PDF beside the acmart manuscript or adjust the path below.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{09-shared-recall-latency-tradeoff.pdf}
+  \caption{Mean Recall@10 versus median (p50), p90, and p95 query latency
+    across the held-out workload for each dataset. Each index contains
+    100,000 vectors in 64 IVF lists. IVF searches probe four lists and retain
+    up to 500 candidates before post-filtering. Latency is shown on a
+    shared logarithmic scale. The dashed line marks the 90\% recall target.}
+  \Description{A three-by-three grid of scatterplots compares exact
+    pre-filtering, IVF post-filtering, global-only routing, and staged routing.
+    Columns show YFCC10M, LAION-400M, and YouTube-8M. Rows show median, p90,
+    and p95 latencies. The two adaptive planners have similar median latency
+    on all three datasets. On YouTube-8M, global-only reaches 94.35 percent
+    recall at 7.95 milliseconds p90. Staged reaches 91.42 percent recall at
+    2.25 milliseconds p90.}
+  \label{fig:shared-recall-latency}
+\end{figure*}

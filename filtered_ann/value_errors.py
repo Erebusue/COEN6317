@@ -303,8 +303,8 @@ def validate_benchmark_config(config: BenchmarkConfig) -> None:
             raise ValueError(f"{name} must be positive")
     if not 0 <= config.target_recall <= 1:
         raise ValueError("target_recall must be in [0, 1]")
-    if not 0 <= config.two_cutoff_recall_floor <= 1:
-        raise ValueError("two_cutoff_recall_floor must be in [0, 1]")
+    if not 0 <= config.staged_recall_floor <= 1:
+        raise ValueError("staged_recall_floor must be in [0, 1]")
     if min(config.nprobes) > min(config.nlists):
         raise ValueError("each nlist must have at least one nprobe <= nlist")
     if config.train_size is not None and config.train_size < max(config.nlists):
@@ -407,14 +407,14 @@ def prepare_fit_observations(
 
     columns = np.asarray([astuple(row) for row in observations], dtype=np.float64).T
     fractions = columns[:3]
-    timings = columns[3:]
+    counts_and_timings = columns[3:]
     if (
         not np.isfinite(fractions).all()
         or np.any((fractions < 0) | (fractions > 1))
-        or not np.isfinite(timings).all()
-        or np.any(timings < 0)
+        or not np.isfinite(counts_and_timings).all()
+        or np.any(counts_and_timings < 0)
     ):
-        raise ValueError("validation requires finite selectivities, latencies, and recalls")
+        raise ValueError("validation requires valid selectivities, recalls, match counts, and latencies")
     return columns
 
 
@@ -522,7 +522,7 @@ def validate_split_seed(dataset: Dataset, source_rows: int, seed: int) -> None:
 
 def validate_candidate_length(name: str, extra_stop: int, base_size: int) -> None:
     if extra_stop > base_size:
-        raise ValueError(f"{name} has too few candidate rows beyond the pilot prefix")
+        raise ValueError(f"{name} has too few candidate rows beyond the recorded source prefix")
 
 
 def verify_reconstructed_prefix(
@@ -537,18 +537,18 @@ def verify_reconstructed_prefix(
 
 
 def verify_study_prefix(small: Dataset, expanded: Dataset, output: Path) -> None:
-    """Check the held-out queries, vectors, and metadata needed for a paired study."""
+    """Check that the expanded subset preserves the original rows and queries."""
     if expanded.name != small.name:
-        raise ValueError(f"{output} must match the pilot dataset name")
+        raise ValueError(f"{output} must match the source prefix dataset name")
     prefix_size = len(small.vectors)
     np.testing.assert_array_equal(expanded.vectors[:prefix_size], small.vectors, err_msg=str(output))
     np.testing.assert_array_equal(expanded.queries, small.queries, err_msg=str(output))
     for kind in ("categorical", "numerical", "multilabel"):
-        pilot_columns = getattr(small.attributes, kind)
+        prefix_columns = getattr(small.attributes, kind)
         expanded_columns = getattr(expanded.attributes, kind)
-        if pilot_columns.keys() != expanded_columns.keys():
-            raise ValueError(f"{output} must match the pilot {kind} fields")
-        for name, column in pilot_columns.items():
+        if prefix_columns.keys() != expanded_columns.keys():
+            raise ValueError(f"{output} must match the source prefix {kind} fields")
+        for name, column in prefix_columns.items():
             expanded_column = expanded_columns[name]
             context = f"{output}: {kind} field {name!r}"
             if kind == "multilabel":

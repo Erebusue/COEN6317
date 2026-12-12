@@ -5,8 +5,11 @@ __pycache__/
 build/
 dist/
 data/
-results/
-!/reference/proposal-study/results/
-!/reference/two-cutoff/results/
-
-pilot/
+/results/*
+!/results/README.md
+!/results/figures/
+!/results/timed-results.csv
+!/results/query-trials.csv.gz
+!/results/builds.csv
+!/results/runs.json
+!/results/ivf-sweep/

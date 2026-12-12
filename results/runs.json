@@ -1,0 +1,1170 @@
+{
+  "description": "Original held-out timing runs for ACM Figures 08 and 09 and the probe/candidate-cap sweep.",
+  "environment": {
+    "python": "3.14.4",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "faiss": "1.16.0",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "logical_cpus": 16,
+    "faiss_threads": 1,
+    "thread_environment": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "threadpools": [
+      {
+        "user_api": "openmp",
+        "internal_api": "openmp",
+        "num_threads": 1,
+        "prefix": "libgomp",
+        "version": null
+      },
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 1,
+        "prefix": "libopenblas",
+        "version": "0.3.15",
+        "threading_layer": "openmp",
+        "architecture": "Haswell"
+      },
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 1,
+        "prefix": "libscipy_openblas",
+        "version": "0.3.34.237.2",
+        "threading_layer": "pthreads",
+        "architecture": "Haswell"
+      }
+    ]
+  },
+  "dataset_inputs": {
+    "LAION-400M": {
+      "vectors": 100000,
+      "dimension": 512,
+      "available_query_vectors": 200,
+      "validation_query_vectors": 97,
+      "test_query_vectors": 94,
+      "validation_cases": 300,
+      "test_cases": 300,
+      "strata": [
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.5,
+          "nearest_selectivity": 0.92923,
+          "min_selectivity": 0.92923,
+          "max_selectivity": 0.92923,
+          "predicate_count": 1,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.5,
+          "nearest_selectivity": 0.5,
+          "min_selectivity": 0.5,
+          "max_selectivity": 0.5,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.5,
+          "nearest_selectivity": 0.5,
+          "min_selectivity": 0.5,
+          "max_selectivity": 0.5,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.1,
+          "nearest_selectivity": 0.05103,
+          "min_selectivity": 0.05103,
+          "max_selectivity": 0.05103,
+          "predicate_count": 1,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.1,
+          "nearest_selectivity": 0.1,
+          "min_selectivity": 0.1,
+          "max_selectivity": 0.1,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.1,
+          "nearest_selectivity": 0.1,
+          "min_selectivity": 0.1,
+          "max_selectivity": 0.1,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.01,
+          "nearest_selectivity": 0.01447,
+          "min_selectivity": 0.01447,
+          "max_selectivity": 0.01447,
+          "predicate_count": 1,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.01,
+          "nearest_selectivity": 0.01,
+          "min_selectivity": 0.01,
+          "max_selectivity": 0.01,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.01,
+          "nearest_selectivity": 0.01,
+          "min_selectivity": 0.01,
+          "max_selectivity": 0.01,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.001,
+          "nearest_selectivity": 0.00109,
+          "min_selectivity": 0.00109,
+          "max_selectivity": 0.00109,
+          "predicate_count": 1,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.001,
+          "nearest_selectivity": 0.001,
+          "min_selectivity": 0.001,
+          "max_selectivity": 0.001,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.001,
+          "nearest_selectivity": 0.001,
+          "min_selectivity": 0.001,
+          "max_selectivity": 0.001,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.0001,
+          "nearest_selectivity": 8e-05,
+          "min_selectivity": 8e-05,
+          "max_selectivity": 8e-05,
+          "predicate_count": 1,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.0001,
+          "nearest_selectivity": 0.0001,
+          "min_selectivity": 0.0001,
+          "max_selectivity": 0.0001,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.0001,
+          "nearest_selectivity": 0.0001,
+          "min_selectivity": 0.0001,
+          "max_selectivity": 0.0001,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        }
+      ],
+      "provenance": {
+        "added_source_rows": [
+          30200,
+          100343
+        ],
+        "base_prefix_vectors": 30000,
+        "candidate_source_rows": 100400,
+        "candidate_split_seed": 42,
+        "extension": "Earliest additional candidate base rows after the original source prefix",
+        "family": "LAION",
+        "metadata_url": "https://deploy.laion.ai/8f83b608504d46bb81708ec86e912220/embeddings/metadata/metadata_0.parquet",
+        "publication": "https://laion.ai/blog/laion-400-open-dataset/",
+        "query_source": "Original seeded holdout from the source prefix, in sampled order",
+        "shard": 0,
+        "source_row_range": [
+          0,
+          100400
+        ],
+        "vectors_url": "https://deploy.laion.ai/8f83b608504d46bb81708ec86e912220/embeddings/img_emb/img_emb_0.npy",
+        "prefix_source_rows": [
+          0,
+          30200
+        ],
+        "prefix_split_seed": 42
+      }
+    },
+    "YFCC10M": {
+      "vectors": 100000,
+      "dimension": 192,
+      "available_query_vectors": 200,
+      "validation_query_vectors": 63,
+      "test_query_vectors": 67,
+      "validation_cases": 100,
+      "test_cases": 100,
+      "strata": [
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.5,
+          "nearest_selectivity": 0.33924,
+          "min_selectivity": 0.33924,
+          "max_selectivity": 0.33924,
+          "predicate_count": 1,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.5,
+          "nearest_selectivity": null,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.5,
+          "nearest_selectivity": null,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.1,
+          "nearest_selectivity": 0.0969,
+          "min_selectivity": 0.0969,
+          "max_selectivity": 0.0969,
+          "predicate_count": 1,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.1,
+          "nearest_selectivity": null,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.1,
+          "nearest_selectivity": null,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.01,
+          "nearest_selectivity": 0.01004,
+          "min_selectivity": 0.01004,
+          "max_selectivity": 0.01004,
+          "predicate_count": 1,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.01,
+          "nearest_selectivity": null,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.01,
+          "nearest_selectivity": null,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.001,
+          "nearest_selectivity": 0.001,
+          "min_selectivity": 0.001,
+          "max_selectivity": 0.001,
+          "predicate_count": 12,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.001,
+          "nearest_selectivity": null,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.001,
+          "nearest_selectivity": null,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.0001,
+          "nearest_selectivity": 0.0001,
+          "min_selectivity": 0.0001,
+          "max_selectivity": 0.0001,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.0001,
+          "nearest_selectivity": null,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.0001,
+          "nearest_selectivity": null,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        }
+      ],
+      "provenance": {
+        "base_rows": [
+          0,
+          100000
+        ],
+        "family": "YFCC",
+        "metadata_url": "https://dl.fbaipublicfiles.com/billion-scale-ann-benchmarks/yfcc100M/base.metadata.10M.spmat",
+        "predicate_source": "Base CSR tag membership. Workload predicates are generated from base tags.",
+        "publication": "https://github.com/harsha-simhadri/big-ann-benchmarks/blob/main/neurips23/README.md",
+        "queries_url": "https://dl.fbaipublicfiles.com/billion-scale-ann-benchmarks/yfcc100M/query.public.100K.u8bin",
+        "query_rows": [
+          0,
+          200
+        ],
+        "vectors_url": "https://dl.fbaipublicfiles.com/billion-scale-ann-benchmarks/yfcc100M/base.10M.u8bin"
+      }
+    },
+    "youtube-8m": {
+      "vectors": 100000,
+      "dimension": 1152,
+      "available_query_vectors": 200,
+      "validation_query_vectors": 96,
+      "test_query_vectors": 94,
+      "validation_cases": 260,
+      "test_cases": 260,
+      "strata": [
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.5,
+          "nearest_selectivity": 0.20488,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.5,
+          "nearest_selectivity": 0.5,
+          "min_selectivity": 0.5,
+          "max_selectivity": 0.5,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.5,
+          "nearest_selectivity": null,
+          "min_selectivity": null,
+          "max_selectivity": null,
+          "predicate_count": 0,
+          "validation_queries": 0,
+          "test_queries": 0
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.1,
+          "nearest_selectivity": 0.09752,
+          "min_selectivity": 0.09752,
+          "max_selectivity": 0.09752,
+          "predicate_count": 1,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.1,
+          "nearest_selectivity": 0.1,
+          "min_selectivity": 0.1,
+          "max_selectivity": 0.1,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.1,
+          "nearest_selectivity": 0.1,
+          "min_selectivity": 0.1,
+          "max_selectivity": 0.1,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.01,
+          "nearest_selectivity": 0.00996,
+          "min_selectivity": 0.00996,
+          "max_selectivity": 0.00996,
+          "predicate_count": 1,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.01,
+          "nearest_selectivity": 0.01,
+          "min_selectivity": 0.01,
+          "max_selectivity": 0.01,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.01,
+          "nearest_selectivity": 0.01,
+          "min_selectivity": 0.01,
+          "max_selectivity": 0.01,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.001,
+          "nearest_selectivity": 0.001,
+          "min_selectivity": 0.001,
+          "max_selectivity": 0.001,
+          "predicate_count": 1,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.001,
+          "nearest_selectivity": 0.001,
+          "min_selectivity": 0.001,
+          "max_selectivity": 0.001,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.001,
+          "nearest_selectivity": 0.001,
+          "min_selectivity": 0.001,
+          "max_selectivity": 0.001,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "categorical",
+          "target_selectivity": 0.0001,
+          "nearest_selectivity": 0.0001,
+          "min_selectivity": 0.0001,
+          "max_selectivity": 0.0001,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "range",
+          "target_selectivity": 0.0001,
+          "nearest_selectivity": 0.0001,
+          "min_selectivity": 0.0001,
+          "max_selectivity": 0.0001,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        },
+        {
+          "kind": "compound",
+          "target_selectivity": 0.0001,
+          "nearest_selectivity": 0.0001,
+          "min_selectivity": 0.0001,
+          "max_selectivity": 0.0001,
+          "predicate_count": 16,
+          "validation_queries": 20,
+          "test_queries": 20
+        }
+      ],
+      "provenance": {
+        "added_source_rows": [
+          15200,
+          100379
+        ],
+        "base_prefix_vectors": 15000,
+        "candidate_source_rows": 100400,
+        "candidate_split_seed": 42,
+        "extension": "Earliest additional candidate base rows after the original source prefix",
+        "query_source": "Original seeded holdout from the source prefix, in sampled order",
+        "shards": [
+          "train00.tfrecord",
+          "train01.tfrecord",
+          "train02.tfrecord",
+          "train03.tfrecord",
+          "train04.tfrecord",
+          "train05.tfrecord",
+          "train06.tfrecord",
+          "train07.tfrecord",
+          "train08.tfrecord",
+          "train09.tfrecord",
+          "train0A.tfrecord",
+          "train0B.tfrecord",
+          "train0C.tfrecord",
+          "train0D.tfrecord",
+          "train0E.tfrecord",
+          "train0F.tfrecord",
+          "train10.tfrecord",
+          "train11.tfrecord",
+          "train12.tfrecord",
+          "train13.tfrecord",
+          "train14.tfrecord",
+          "train15.tfrecord",
+          "train16.tfrecord",
+          "train17.tfrecord",
+          "train18.tfrecord",
+          "train19.tfrecord",
+          "train1A.tfrecord",
+          "train1B.tfrecord",
+          "train1C.tfrecord",
+          "train1D.tfrecord",
+          "train1E.tfrecord",
+          "train1F.tfrecord",
+          "train20.tfrecord",
+          "train21.tfrecord",
+          "train22.tfrecord",
+          "train23.tfrecord",
+          "train24.tfrecord",
+          "train25.tfrecord",
+          "train26.tfrecord",
+          "train27.tfrecord",
+          "train28.tfrecord",
+          "train29.tfrecord",
+          "train2A.tfrecord",
+          "train2B.tfrecord",
+          "train2C.tfrecord",
+          "train2D.tfrecord",
+          "train2E.tfrecord",
+          "train2F.tfrecord",
+          "train30.tfrecord",
+          "train31.tfrecord",
+          "train32.tfrecord",
+          "train33.tfrecord",
+          "train34.tfrecord",
+          "train35.tfrecord",
+          "train36.tfrecord",
+          "train37.tfrecord",
+          "train38.tfrecord",
+          "train39.tfrecord",
+          "train3A.tfrecord",
+          "train3B.tfrecord",
+          "train3C.tfrecord",
+          "train3D.tfrecord",
+          "train3E.tfrecord",
+          "train3F.tfrecord",
+          "train40.tfrecord",
+          "train41.tfrecord",
+          "train42.tfrecord",
+          "train43.tfrecord",
+          "train44.tfrecord",
+          "train45.tfrecord",
+          "train46.tfrecord",
+          "train47.tfrecord",
+          "train48.tfrecord",
+          "train49.tfrecord",
+          "train4A.tfrecord",
+          "train4B.tfrecord",
+          "train4C.tfrecord",
+          "train4D.tfrecord",
+          "train4E.tfrecord",
+          "train4F.tfrecord",
+          "train50.tfrecord",
+          "train51.tfrecord",
+          "train52.tfrecord",
+          "train53.tfrecord",
+          "train54.tfrecord",
+          "train55.tfrecord",
+          "train56.tfrecord",
+          "train57.tfrecord",
+          "train58.tfrecord",
+          "train59.tfrecord",
+          "train5A.tfrecord",
+          "train5B.tfrecord",
+          "train5C.tfrecord",
+          "train5D.tfrecord",
+          "train5E.tfrecord",
+          "train5F.tfrecord",
+          "train60.tfrecord",
+          "train61.tfrecord",
+          "train62.tfrecord",
+          "train63.tfrecord"
+        ],
+        "source": "https://storage.googleapis.com/youtube8m-ml/2/video/",
+        "vector_features": [
+          "mean_rgb",
+          "mean_audio"
+        ],
+        "prefix_source_rows": [
+          0,
+          15200
+        ],
+        "prefix_split_seed": 42,
+        "selection": "First unique videos in sorted shard order"
+      }
+    }
+  },
+  "runs": [
+    {
+      "dataset": "LAION-400M",
+      "candidate_cap": 100,
+      "metric": "cosine",
+      "index_backend": "faiss.IndexIVFFlat",
+      "configuration": {
+        "nlists": [
+          64
+        ],
+        "nprobes": [
+          4,
+          16
+        ],
+        "k": 10,
+        "overfetch": 10,
+        "target_recall": 0.9,
+        "histogram_bins": 32,
+        "seed": 42,
+        "train_size": null,
+        "repetitions": 3,
+        "validation_fraction": 0.5,
+        "selectivity_targets": [
+          0.5,
+          0.1,
+          0.01,
+          0.001,
+          0.0001
+        ],
+        "queries_per_case": 20,
+        "effective_train_size": 16384,
+        "staged_recall_floor": 0.92
+      },
+      "policies": [
+        {
+          "nlist": 64,
+          "nprobe": 4,
+          "validation_cases": 300,
+          "calibration_cases": 300,
+          "global_adaptive": {
+            "global_threshold": 0.05768103021807407,
+            "validation_recall": 0.9486666666666668,
+            "validation_mean_latency_ns": 1203354.2,
+            "validation_post_fraction": 0.3333333333333333,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.0126575636992765,
+            "upper_global_threshold": 0.07834155061423535,
+            "local_threshold": 0.05068672334859385,
+            "minimum_expected_matches": 0.0,
+            "validation_recall": 0.9396666666666665,
+            "validation_mean_latency_ms": 1.1815879333333335,
+            "target_recall": 0.92
+          }
+        },
+        {
+          "nlist": 64,
+          "nprobe": 16,
+          "validation_cases": 300,
+          "calibration_cases": 300,
+          "global_adaptive": {
+            "global_threshold": 0.05768103021807407,
+            "validation_recall": 0.9636666666666668,
+            "validation_mean_latency_ns": 1835074.2266666666,
+            "validation_post_fraction": 0.3333333333333333,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.0126575636992765,
+            "upper_global_threshold": 0.07834155061423535,
+            "local_threshold": 0.04978952453246843,
+            "minimum_expected_matches": 0.0,
+            "validation_recall": 0.9483333333333334,
+            "validation_mean_latency_ms": 1.8315679866666665,
+            "target_recall": 0.92
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "YFCC10M",
+      "candidate_cap": 100,
+      "metric": "cosine",
+      "index_backend": "faiss.IndexIVFFlat",
+      "configuration": {
+        "nlists": [
+          64
+        ],
+        "nprobes": [
+          4,
+          16
+        ],
+        "k": 10,
+        "overfetch": 10,
+        "target_recall": 0.9,
+        "histogram_bins": 32,
+        "seed": 42,
+        "train_size": null,
+        "repetitions": 3,
+        "validation_fraction": 0.5,
+        "selectivity_targets": [
+          0.5,
+          0.1,
+          0.01,
+          0.001,
+          0.0001
+        ],
+        "queries_per_case": 20,
+        "effective_train_size": 16384,
+        "staged_recall_floor": 0.92
+      },
+      "policies": [
+        {
+          "nlist": 64,
+          "nprobe": 4,
+          "validation_cases": 100,
+          "calibration_cases": 100,
+          "global_adaptive": {
+            "global_threshold": 0.0969,
+            "validation_recall": 0.931,
+            "validation_mean_latency_ns": 316379.89,
+            "validation_post_fraction": 0.4,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.0969,
+            "upper_global_threshold": 0.0969,
+            "local_threshold": 0.0,
+            "minimum_expected_matches": 0.0,
+            "validation_recall": 0.931,
+            "validation_mean_latency_ms": 0.31637989,
+            "target_recall": 0.92
+          }
+        },
+        {
+          "nlist": 64,
+          "nprobe": 16,
+          "validation_cases": 100,
+          "calibration_cases": 100,
+          "global_adaptive": {
+            "global_threshold": 0.0969,
+            "validation_recall": 0.948,
+            "validation_mean_latency_ns": 644171.63,
+            "validation_post_fraction": 0.4,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.0969,
+            "upper_global_threshold": 0.0969,
+            "local_threshold": 0.0,
+            "minimum_expected_matches": 0.0,
+            "validation_recall": 0.948,
+            "validation_mean_latency_ms": 0.64417163,
+            "target_recall": 0.92
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "youtube-8m",
+      "candidate_cap": 100,
+      "metric": "cosine",
+      "index_backend": "faiss.IndexIVFFlat",
+      "configuration": {
+        "nlists": [
+          64
+        ],
+        "nprobes": [
+          4,
+          16
+        ],
+        "k": 10,
+        "overfetch": 10,
+        "target_recall": 0.9,
+        "histogram_bins": 32,
+        "seed": 42,
+        "train_size": null,
+        "repetitions": 3,
+        "validation_fraction": 0.5,
+        "selectivity_targets": [
+          0.5,
+          0.1,
+          0.01,
+          0.001,
+          0.0001
+        ],
+        "queries_per_case": 20,
+        "effective_train_size": 16384,
+        "staged_recall_floor": 0.92
+      },
+      "policies": [
+        {
+          "nlist": 64,
+          "nprobe": 4,
+          "validation_cases": 260,
+          "calibration_cases": 260,
+          "global_adaptive": {
+            "global_threshold": 0.0988445235912336,
+            "validation_recall": 0.9353846153846154,
+            "validation_mean_latency_ns": 1744377.9538461538,
+            "validation_post_fraction": 0.18461538461538463,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.011480389082390161,
+            "upper_global_threshold": 0.09836309404269163,
+            "local_threshold": 0.08732699926356478,
+            "minimum_expected_matches": 0.0,
+            "validation_recall": 0.9234615384615386,
+            "validation_mean_latency_ms": 1.4603579423076922,
+            "target_recall": 0.92
+          }
+        },
+        {
+          "nlist": 64,
+          "nprobe": 16,
+          "validation_cases": 260,
+          "calibration_cases": 260,
+          "global_adaptive": {
+            "global_threshold": 0.0988445235912336,
+            "validation_recall": 0.9476923076923077,
+            "validation_mean_latency_ns": 2492834.0692307693,
+            "validation_post_fraction": 0.18461538461538463,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.011480389082390161,
+            "upper_global_threshold": 0.09836309404269163,
+            "local_threshold": 0.08692633022979923,
+            "minimum_expected_matches": 0.0,
+            "validation_recall": 0.9253846153846155,
+            "validation_mean_latency_ms": 2.3632693307692305,
+            "target_recall": 0.92
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "LAION-400M",
+      "candidate_cap": 500,
+      "metric": "cosine",
+      "index_backend": "faiss.IndexIVFFlat",
+      "configuration": {
+        "nlists": [
+          64
+        ],
+        "nprobes": [
+          4,
+          16
+        ],
+        "k": 10,
+        "overfetch": 50,
+        "target_recall": 0.9,
+        "histogram_bins": 32,
+        "seed": 42,
+        "train_size": null,
+        "repetitions": 3,
+        "validation_fraction": 0.5,
+        "selectivity_targets": [
+          0.5,
+          0.1,
+          0.01,
+          0.001,
+          0.0001
+        ],
+        "queries_per_case": 20,
+        "effective_train_size": 16384,
+        "staged_recall_floor": 0.92
+      },
+      "policies": [
+        {
+          "nlist": 64,
+          "nprobe": 4,
+          "validation_cases": 300,
+          "calibration_cases": 300,
+          "global_adaptive": {
+            "global_threshold": 0.01596844181459566,
+            "validation_recall": 0.9306666666666666,
+            "validation_mean_latency_ns": 999728.6933333334,
+            "validation_post_fraction": 0.42,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.0126575636992765,
+            "upper_global_threshold": 0.07834155061423535,
+            "local_threshold": 0.012036208097085447,
+            "minimum_expected_matches": 0.0,
+            "validation_recall": 0.9246666666666666,
+            "validation_mean_latency_ms": 1.0249355066666668,
+            "target_recall": 0.92
+          }
+        },
+        {
+          "nlist": 64,
+          "nprobe": 16,
+          "validation_cases": 300,
+          "calibration_cases": 300,
+          "global_adaptive": {
+            "global_threshold": 0.05768103021807407,
+            "validation_recall": 0.9916666666666667,
+            "validation_mean_latency_ns": 1900994.6966666668,
+            "validation_post_fraction": 0.3333333333333333,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.0126575636992765,
+            "upper_global_threshold": 0.07834155061423535,
+            "local_threshold": 0.04978952453246843,
+            "minimum_expected_matches": 0.0,
+            "validation_recall": 0.9903333333333332,
+            "validation_mean_latency_ms": 1.90593357,
+            "target_recall": 0.92
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "YFCC10M",
+      "candidate_cap": 500,
+      "metric": "cosine",
+      "index_backend": "faiss.IndexIVFFlat",
+      "configuration": {
+        "nlists": [
+          64
+        ],
+        "nprobes": [
+          4,
+          16
+        ],
+        "k": 10,
+        "overfetch": 50,
+        "target_recall": 0.9,
+        "histogram_bins": 32,
+        "seed": 42,
+        "train_size": null,
+        "repetitions": 3,
+        "validation_fraction": 0.5,
+        "selectivity_targets": [
+          0.5,
+          0.1,
+          0.01,
+          0.001,
+          0.0001
+        ],
+        "queries_per_case": 20,
+        "effective_train_size": 16384,
+        "staged_recall_floor": 0.92
+      },
+      "policies": [
+        {
+          "nlist": 64,
+          "nprobe": 4,
+          "validation_cases": 100,
+          "calibration_cases": 100,
+          "global_adaptive": {
+            "global_threshold": 0.0969,
+            "validation_recall": 0.9690000000000001,
+            "validation_mean_latency_ns": 360431.09,
+            "validation_post_fraction": 0.4,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.0969,
+            "upper_global_threshold": 0.0969,
+            "local_threshold": 0.0,
+            "minimum_expected_matches": 0.0,
+            "validation_recall": 0.9690000000000001,
+            "validation_mean_latency_ms": 0.36043109,
+            "target_recall": 0.92
+          }
+        },
+        {
+          "nlist": 64,
+          "nprobe": 16,
+          "validation_cases": 100,
+          "calibration_cases": 100,
+          "global_adaptive": {
+            "global_threshold": 0.0969,
+            "validation_recall": 0.9969999999999999,
+            "validation_mean_latency_ns": 651940.72,
+            "validation_post_fraction": 0.4,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.0969,
+            "upper_global_threshold": 0.0969,
+            "local_threshold": 0.0,
+            "minimum_expected_matches": 0.0,
+            "validation_recall": 0.9969999999999999,
+            "validation_mean_latency_ms": 0.6519407199999999,
+            "target_recall": 0.92
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "youtube-8m",
+      "candidate_cap": 500,
+      "metric": "cosine",
+      "index_backend": "faiss.IndexIVFFlat",
+      "configuration": {
+        "nlists": [
+          64
+        ],
+        "nprobes": [
+          4,
+          16
+        ],
+        "k": 10,
+        "overfetch": 50,
+        "target_recall": 0.9,
+        "histogram_bins": 32,
+        "seed": 42,
+        "train_size": null,
+        "repetitions": 3,
+        "validation_fraction": 0.5,
+        "selectivity_targets": [
+          0.5,
+          0.1,
+          0.01,
+          0.001,
+          0.0001
+        ],
+        "queries_per_case": 20,
+        "effective_train_size": 16384,
+        "staged_recall_floor": 0.92
+      },
+      "policies": [
+        {
+          "nlist": 64,
+          "nprobe": 4,
+          "validation_cases": 260,
+          "calibration_cases": 260,
+          "global_adaptive": {
+            "global_threshold": 0.0988445235912336,
+            "validation_recall": 0.9492307692307693,
+            "validation_mean_latency_ns": 1733234.8115384616,
+            "validation_post_fraction": 0.18461538461538463,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.011480389082390161,
+            "upper_global_threshold": 0.09836309404269163,
+            "local_threshold": 0.0,
+            "minimum_expected_matches": 80.0,
+            "validation_recall": 0.9219230769230768,
+            "validation_mean_latency_ms": 1.2439991538461537,
+            "target_recall": 0.92
+          }
+        },
+        {
+          "nlist": 64,
+          "nprobe": 16,
+          "validation_cases": 260,
+          "calibration_cases": 260,
+          "global_adaptive": {
+            "global_threshold": 0.0785713692,
+            "validation_recall": 0.9096153846153846,
+            "validation_mean_latency_ns": 2182313.607692308,
+            "validation_post_fraction": 0.3076923076923077,
+            "target_recall": 0.9
+          },
+          "staged": {
+            "lower_global_threshold": 0.011480389082390161,
+            "upper_global_threshold": 0.09836309404269163,
+            "local_threshold": 0.032802940606481874,
+            "minimum_expected_matches": 0.0,
+            "validation_recall": 0.9307692307692308,
+            "validation_mean_latency_ms": 2.2606328115384615,
+            "target_recall": 0.92
+          }
+        }
+      ]
+    }
+  ]
+}

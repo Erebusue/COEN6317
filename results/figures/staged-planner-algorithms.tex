@@ -1,0 +1,128 @@
+% Optional manuscript draft. In the acmart preamble, load:
+%   \usepackage{algorithm,algpseudocode}
+% Then \input{staged-planner-algorithms.tex}, or copy individual blocks.
+% Suggested placement: staged search and selectivity in Methods,
+% with index construction and policy fitting as space permits.
+
+\begin{algorithm}[t]
+  \caption{Global-first staged filtered search}
+  \label{alg:staged-search}
+  \begin{algorithmic}[1]
+    \Require Index $I$ with attribute summaries, query $q$, predicate $P$
+    \Require Target $k$, probe count $p$, candidate cap $B$, policy $\pi$
+    \If{$\pi=\textsc{ExactOnly}$}
+      \State \Return \Call{ExactPreFilter}{$I,q,P,k$}
+    \EndIf
+    \State $(g_{\mathrm{lo}},g_{\mathrm{hi}},\ell_{\min},m_{\min})\gets\pi$
+    \State $g\gets\Call{EstimateSelectivity}{P,\text{global}}$
+    \If{$g<g_{\mathrm{lo}}$}
+      \State \Return \Call{ExactPreFilter}{$I,q,P,k$}
+    \ElsIf{$g\geq g_{\mathrm{hi}}$}
+      \State \Return \Call{IVFPostFilter}{$I,q,P,k,p,B$}
+    \EndIf
+    \State $\mathcal L\gets\Call{NearestLists}{I,q,p}$
+    \State $N_{\mathcal L}\gets \sum_{j\in\mathcal L} n_j$
+    \State $m\gets\sum_{j\in\mathcal L} n_j \Call{EstimateSelectivity}{P,j}$
+    \State $\ell\gets m/N_{\mathcal L}$ when $N_{\mathcal L}>0$, else $0$
+    \If{$\ell\geq\ell_{\min}$ \textbf{and} $m\geq m_{\min}$}
+      \State \Return \Call{IVFPostFilter}{$I,q,P,k,p,B,\mathcal L$}
+    \EndIf
+    \State \Return \Call{ExactPreFilter}{$I,q,P,k$}
+  \end{algorithmic}
+\end{algorithm}
+
+Exact pre-filtering applies $P$ to the indexed rows and ranks the
+matches by cosine similarity. IVF post-filtering first keeps up to $B$
+nearest candidates across the selected lists and then applies $P$.
+Both paths return up to $k$ ranked matches. IVF selects the $p$ nearest
+lists when $\mathcal L$ is omitted and reuses $\mathcal L$ otherwise.
+The candidate cap is $k$ times the overfetch multiplier.
+
+\begin{algorithm}[t]
+  \caption{Estimate filter selectivity within a scope}
+  \label{alg:estimate-selectivity}
+  \begin{algorithmic}[1]
+    \Require Predicate $P$, summary for scope $s$, population $n_s$
+    \State $P'\gets\Call{SimplifyConjunction}{P}$
+    \If{$n_s=0$ \textbf{or} $P'$ is unsatisfiable}
+      \State \Return $0$
+    \EndIf
+    \State $r\gets 1$
+    \ForAll{clauses $c$ in $P'$}
+      \State $a\gets\Call{EstimateClauseCount}{s,c}$
+      \State $r\gets r\,(a/n_s)$
+    \EndFor
+    \State \Return $r$
+  \end{algorithmic}
+\end{algorithm}
+
+The scope is the full index for a global estimate and one IVF list
+for a local estimate. Simplification removes duplicate clauses,
+intersects ranges on the same field, and detects conflicting
+single-valued equalities.
+Categorical and tag clauses use stored counts. A numeric range
+weights each bin count by the overlap fraction within the bin's
+observed minimum and maximum. A bin with one distinct value has
+weight one if the range contains that value, and zero otherwise.
+Conjunctions multiply the remaining marginal probabilities within
+each scope. Algorithm~\ref{alg:staged-search} weights list
+selectivities by list population to estimate the number of matches.
+
+\begin{algorithm}[t]
+  \caption{Fit the staged policy on validation queries}
+  \label{alg:fit-staged-policy}
+  \begin{algorithmic}[1]
+    \Require Validation observations $O$, recall floor $\rho$, target $k$
+    \State $\pi^\star\gets\textsc{ExactOnly}$
+    \State $z^\star\gets(\bar t_{\mathrm{exact}},-1,0)$
+    \State $\mathcal G\gets\Call{CutoffGrid}{O,k}$
+    \ForAll{policies $\pi\in\mathcal G$}
+      \State $(\bar r,\bar t,f)\gets\Call{ScoreRoutes}{\pi,O}$
+      \State $z\gets(\bar t,-\bar r,f)$
+      \If{$\bar r\geq\rho$ \textbf{and} $z<_{\mathrm{lex}}z^\star$}
+        \State $(\pi^\star,z^\star)\gets(\pi,z)$
+      \EndIf
+    \EndFor
+    \State \Return $\pi^\star$
+  \end{algorithmic}
+\end{algorithm}
+
+Each observation records the global and local estimates and expected
+local matches, along with measured planning and search times and IVF
+recall against exact filtered search. Validation uses cases with a
+nonempty exact result. The grid samples up to 12 distinct global
+estimates and 15 local estimates at evenly spaced positions in sorted
+order and adds zero to both sets. The global grid also includes
+$2$, above the maximum possible selectivity. It enumerates
+$g_{\mathrm{lo}}\leq g_{\mathrm{hi}}$ and tests
+$m_{\min}\in\{0,k/2,k,2k,4k,8k\}$.
+
+Scoring simulates the route for each validation case. Predicted
+recall is one for exact search and the measured IVF recall for IVF.
+The predicted latency includes the global lookup and charges for
+probing and the local lookup only inside the band. For an IVF
+decision in that band, scoring uses the search time with saved
+probes. Outside the band, IVF time includes probing. The score
+uses mean recall $\bar r$, mean latency $\bar t$, and the fraction
+$f$ routed to IVF. It minimizes latency, breaking ties by higher
+recall and then by lower IVF fraction.
+
+\begin{algorithm}[t]
+  \caption{Build attribute summaries for a cosine IVF index}
+  \label{alg:build-attribute-summaries}
+  \begin{algorithmic}[1]
+    \Require Vectors $X$, aligned metadata $M$, list count $n_{\mathrm{list}}$
+    \Require Histogram bin limit $H$
+    \State $I\gets\Call{BuildCosineIVFFlat}{X,n_{\mathrm{list}}}$
+    \State Record each row's IVF list and the list sizes $(n_j)_j$
+    \ForAll{categorical and tag fields in $M$}
+      \State Store global and per-list category counts
+    \EndFor
+    \ForAll{numeric fields in $M$}
+      \State Bin finite values using up to $H$ shared equal-width bins
+      \State Store global and per-list counts in occupied bins
+      \State Store the observed bounds of each occupied bin
+    \EndFor
+    \State \Return $I$, list sizes, and attribute summaries
+  \end{algorithmic}
+\end{algorithm}

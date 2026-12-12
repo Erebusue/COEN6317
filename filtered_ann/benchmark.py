@@ -19,11 +19,11 @@ from threadpoolctl import threadpool_info
 from . import value_errors
 from .datasets import Dataset
 from .index import IVFIndex, SearchResult
-from .planner import GlobalPolicy, Observation, TwoCutoffPolicy, fit_global, fit_two_cutoff
+from .planner import GlobalPolicy, Observation, StagedPolicy, fit_global, fit_staged
 from .workload import SELECTIVITY_TARGETS, QueryCase, build_workload
 
 
-METHODS = ("pre_exact", "ivf_post", "global_adaptive", "two_cutoff")
+METHODS = ("pre_exact", "ivf_post", "global_adaptive", "staged")
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,7 +40,7 @@ class BenchmarkConfig:
     validation_fraction: float = 0.5
     selectivity_targets: tuple[float, ...] = SELECTIVITY_TARGETS
     queries_per_case: int | None = None
-    two_cutoff_recall_floor: float = 0.92
+    staged_recall_floor: float = 0.92
 
     def __post_init__(self) -> None:
         value_errors.validate_benchmark_config(self)
@@ -88,17 +88,17 @@ def run_benchmark(dataset: Dataset, config: BenchmarkConfig) -> BenchmarkResult:
             eligible = value_errors.eligible_calibration_rows(measurements)
             observations = [row.observation() for row in eligible]
             global_policy = fit_global(observations, config.target_recall)
-            local_policy = fit_two_cutoff(
-                observations, max(config.target_recall, config.two_cutoff_recall_floor),
+            staged_policy = fit_staged(
+                observations, max(config.target_recall, config.staged_recall_floor), config.k,
             )
             policies.append({
                 "dataset": dataset.name, "nlist": nlist, "nprobe": nprobe,
                 "validation_cases": len(measurements), "calibration_cases": len(eligible),
-                "global_adaptive": asdict(global_policy), "two_cutoff": asdict(local_policy),
+                "global_adaptive": asdict(global_policy), "staged": asdict(staged_policy),
             })
             for case in workload.test:
                 queries.extend(_evaluate_query(
-                    dataset.name, index, case, nprobe, config, global_policy, local_policy, rng,
+                    dataset.name, index, case, nprobe, config, global_policy, staged_policy, rng,
                 ))
         del index
 
@@ -106,7 +106,7 @@ def run_benchmark(dataset: Dataset, config: BenchmarkConfig) -> BenchmarkResult:
         "dataset": dataset.name,
         "metric": "cosine",
         "index_backend": "faiss.IndexIVFFlat",
-        "local_planner": "two_cutoff",
+        "local_planner": "staged",
         "provenance": dataset.provenance,
         "vectors": len(dataset.vectors),
         "dimension": dataset.vectors.shape[1],
@@ -211,7 +211,7 @@ def _evaluate_query(
     nprobe: int,
     config: BenchmarkConfig,
     global_policy: GlobalPolicy,
-    local_policy: TwoCutoffPolicy,
+    staged_policy: StagedPolicy,
     rng: np.random.Generator,
 ) -> list[QueryTrial]:
     trials = []
@@ -220,11 +220,12 @@ def _evaluate_query(
         order = rng.permutation(len(METHODS))
         trials.append({
             METHODS[position]: _measure_trial(
-                index, case, nprobe, config, METHODS[position], global_policy, local_policy,
+                index, case, nprobe, config, METHODS[position], global_policy, staged_policy,
             )
             for position in order
         })
 
+    # Measure estimator accuracy for reporting after the timed searches.
     lists = index.probe(case.vector, nprobe)
     global_estimate = index.stats.estimate_global(case.predicate)
     local_estimate, expected_matches = _local_features(index, case, lists)
@@ -255,6 +256,7 @@ def _evaluate_query(
                 local_matches=local_matches,
                 method=method,
                 chosen_path=timed.path,
+                used_local_estimate=timed.used_local_estimate,
                 repetition=repetition,
                 latency_ms=timed.latency_ns / 1e6,
                 planning_ms=timed.planning_ns / 1e6,
@@ -274,7 +276,7 @@ def _measure_trial(
     config: BenchmarkConfig,
     method: str,
     global_policy: GlobalPolicy,
-    local_policy: TwoCutoffPolicy,
+    staged_policy: StagedPolicy,
 ) -> _TimedResult:
     lists = None
     planning_ns = 0
@@ -284,15 +286,15 @@ def _measure_trial(
         global_estimate = index.stats.estimate_global(case.predicate)
         path = global_policy.choose(global_estimate)
         planning_ns = perf_counter_ns() - started
-    elif method == "two_cutoff":
+    elif method == "staged":
         path = "pre_exact"
-        if local_policy.lower_local_threshold is not None:
-            lists = index.probe(case.vector, nprobe)
-            local_estimate = index.stats.estimate_local(case.predicate, lists)
-            path = local_policy.choose(local_estimate)
+        if staged_policy.lower_global_threshold is not None:
+            global_estimate = index.stats.estimate_global(case.predicate)
+            path = staged_policy.choose_global(global_estimate)
             if path is None:
-                global_estimate = index.stats.estimate_global(case.predicate)
-                path = local_policy.choose(local_estimate, global_estimate)
+                lists = index.probe(case.vector, nprobe)
+                local_estimate, expected_matches = _local_features(index, case, lists)
+                path = staged_policy.choose_local(local_estimate, expected_matches)
         planning_ns = perf_counter_ns() - started
 
     if path == "pre_exact":
@@ -304,7 +306,7 @@ def _measure_trial(
         )
     elapsed = perf_counter_ns() - started
     centroid_evaluations = index.nlist if path == "ivf_post" or lists is not None else 0
-    return _TimedResult(result, path, elapsed, planning_ns, centroid_evaluations)
+    return _TimedResult(result, path, elapsed, planning_ns, centroid_evaluations, lists is not None)
 
 
 def _local_features(index: IVFIndex, case: QueryCase, lists: np.ndarray) -> tuple[float, float]:
@@ -359,15 +361,16 @@ class CalibrationMeasurement:
     def observation(self) -> Observation:
         value_errors.validate_calibration_truth(self.post_recall)
         return Observation(
-            self.estimated_global_selectivity,
-            self.estimated_local_selectivity,
-            self.post_recall,
-            self.pre_exact_ns,
-            self.ivf_post_ns,
-            self.post_scan_ns,
-            self.global_estimate_ns,
-            self.probe_ns,
-            self.local_estimate_ns,
+            global_selectivity=self.estimated_global_selectivity,
+            local_selectivity=self.estimated_local_selectivity,
+            post_recall=self.post_recall,
+            expected_local_matches=self.expected_local_matches,
+            pre_exact_ns=self.pre_exact_ns,
+            ivf_post_ns=self.ivf_post_ns,
+            post_scan_ns=self.post_scan_ns,
+            global_estimate_ns=self.global_estimate_ns,
+            probe_ns=self.probe_ns,
+            local_estimate_ns=self.local_estimate_ns,
         )
 
 
@@ -389,6 +392,7 @@ class QueryTrial:
     local_matches: int
     method: str
     chosen_path: str
+    used_local_estimate: bool
     repetition: int
     latency_ms: float
     planning_ms: float
@@ -413,11 +417,13 @@ class Summary:
     mean_filtered_recall: float | None
     mean_latency_ms: float
     p50_latency_ms: float
+    p90_latency_ms: float
     p95_latency_ms: float
     mean_planning_ms: float
     mean_distance_evaluations: float
     mean_centroid_evaluations: float
     post_filter_fraction: float
+    local_estimate_fraction: float
     result_shortfall_fraction: float
     mean_actual_global_selectivity: float
     mean_actual_local_selectivity: float
@@ -460,6 +466,7 @@ class _TimedResult:
     latency_ns: int
     planning_ns: int
     centroid_evaluations: int
+    used_local_estimate: bool
 
 
 def _summarize(trials: list[QueryTrial]) -> list[Summary]:
@@ -475,6 +482,7 @@ def _summarize(trials: list[QueryTrial]) -> list[Summary]:
         dataset, nlist, nprobe, method, predicate_kind, target_selectivity = group
         recalls = [row.filtered_recall for row in rows if row.filtered_recall is not None]
         latencies = [row.latency_ms for row in rows]
+        p50, p90, p95 = np.percentile(latencies, (50, 90, 95))
         summary.append(Summary(
             dataset=dataset,
             nlist=nlist,
@@ -487,12 +495,14 @@ def _summarize(trials: list[QueryTrial]) -> list[Summary]:
             empty_ground_truth_trials=len(rows) - len(recalls),
             mean_filtered_recall=float(np.mean(recalls)) if recalls else None,
             mean_latency_ms=float(np.mean(latencies)),
-            p50_latency_ms=float(np.median(latencies)),
-            p95_latency_ms=float(np.percentile(latencies, 95)),
+            p50_latency_ms=float(p50),
+            p90_latency_ms=float(p90),
+            p95_latency_ms=float(p95),
             mean_planning_ms=float(np.mean([row.planning_ms for row in rows])),
             mean_distance_evaluations=float(np.mean([row.distance_evaluations for row in rows])),
             mean_centroid_evaluations=float(np.mean([row.centroid_evaluations for row in rows])),
             post_filter_fraction=float(np.mean([row.chosen_path == "ivf_post" for row in rows])),
+            local_estimate_fraction=float(np.mean([row.used_local_estimate for row in rows])),
             result_shortfall_fraction=float(np.mean([row.returned < row.ground_truth_size for row in rows])),
             mean_actual_global_selectivity=float(np.mean([row.actual_global_selectivity for row in rows])),
             mean_actual_local_selectivity=float(np.mean([row.actual_local_selectivity for row in rows])),

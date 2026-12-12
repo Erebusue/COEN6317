@@ -94,7 +94,7 @@
         <mxCell id="answer" value="&lt;b&gt;Ranked results satisfying the filter&lt;/b&gt;" style="rounded=1;arcSize=12;fillColor=#1C2E46;strokeColor=#557AA6;strokeWidth=1.5;fontSize=16;fontFamily=Arial;fontColor=#F2F6FC;html=1;whiteSpace=wrap;" vertex="1" parent="1">
           <mxGeometry x="379" y="1066" width="362" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="study" value="Experimental staged rule · 12 of 12 timed settings and 19 of 20 replay settings reached the 90% recall target" style="text;align=left;verticalAlign=middle;fontSize=16;fontFamily=Arial;fontColor=#F2F6FC;html=1;whiteSpace=wrap;fontSize=14;" vertex="1" parent="1">
+        <mxCell id="study" value="Global-first staged · 12 of 12 recorded 100k-vector settings reached the 90% mean Recall@10 target" style="text;align=left;verticalAlign=middle;fontSize=16;fontFamily=Arial;fontColor=#F2F6FC;html=1;whiteSpace=wrap;fontSize=14;" vertex="1" parent="1">
           <mxGeometry x="68" y="1141" width="984" height="38" as="geometry" />
         </mxCell>
         <mxCell id="edge-ivf-postfilter" edge="1" parent="1" source="ivf" target="postfilter" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#9BB3CD;fontSize=14;fontColor=#DFEBFA;labelBackgroundColor=#101927;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">

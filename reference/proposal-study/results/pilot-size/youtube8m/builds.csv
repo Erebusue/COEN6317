@@ -1,3 +1,0 @@
-dataset,nlist,build_ms,statistics_build_ms,vector_bytes,metadata_bytes,ivf_structure_bytes,statistics_bytes,retained_bytes
-youtube-8m,32,306.171927,1.8422629800625145,69120000,383900,387712,168484,70060096
-youtube-8m,64,621.888942,1.8541449680924416,69120000,383900,535424,197272,70236596

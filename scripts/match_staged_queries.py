@@ -1,0 +1,120 @@
+"""Build the final LAION or YouTube subset using the recorded query vectors."""
+
+import argparse
+from pathlib import Path
+
+import numpy as np
+from scipy.sparse import csr_matrix, vstack
+
+from filtered_ann import value_errors
+from filtered_ann.attributes import Attributes, MultiLabels
+from filtered_ann.datasets import Dataset, load_dataset, save_dataset
+
+
+PREFIX_SIZES = {"laion": 30_000, "youtube8m": 15_000}
+EXPANDED_SIZE = 100_000
+CANDIDATE_SIZE = 100_200
+QUERY_COUNT = 200
+SEED = 42
+
+
+def load_subset(path: Path, base_size: int) -> Dataset:
+    dataset = load_dataset(path)
+    value_errors.validate_subset_size(dataset, path, base_size, QUERY_COUNT)
+    return dataset
+
+
+def reconstruct_split(dataset: Dataset) -> tuple[np.ndarray, np.ndarray]:
+    """Recover the source-row positions assigned by dataset_from_rows."""
+    source_rows = len(dataset.vectors) + len(dataset.queries)
+    value_errors.validate_split_seed(dataset, source_rows, SEED)
+    order = np.random.default_rng(SEED).choice(source_rows, size=source_rows, replace=False)
+    return np.sort(order[QUERY_COUNT:]), order[:QUERY_COUNT]
+
+
+def membership(labels: MultiLabels, width: int) -> csr_matrix:
+    offsets, indices = labels.row_arrays()
+    return csr_matrix((np.ones(len(indices), dtype=bool), indices, offsets), shape=(labels.size, width))
+
+
+def extend(small: Dataset, small_path: Path, candidate: Dataset) -> Dataset:
+    """Append candidate base rows after the original source prefix."""
+    small_base, small_queries = reconstruct_split(small)
+    candidate_base, candidate_queries = reconstruct_split(candidate)
+    source_prefix_size = len(small_base) + len(small_queries)
+    extra_start = int(np.searchsorted(candidate_base, source_prefix_size))
+    extra_stop = extra_start + EXPANDED_SIZE - len(small_base)
+    value_errors.validate_candidate_length(candidate.name, extra_stop, len(candidate_base))
+
+    # Reassemble the original source prefix to verify its base and query rows.
+    original_source = np.empty((source_prefix_size, candidate.vectors.shape[1]), dtype=np.float32)
+    original_source[candidate_base[:extra_start]] = candidate.vectors[:extra_start]
+    query_in_prefix = candidate_queries < source_prefix_size
+    original_source[candidate_queries[query_in_prefix]] = candidate.queries[query_in_prefix]
+    value_errors.verify_reconstructed_prefix(original_source, small_base, small_queries, small, small_path)
+
+    extra = slice(extra_start, extra_stop)
+    tags = {}
+    for name, small_labels in small.attributes.multilabel.items():
+        candidate_labels = candidate.attributes.multilabel[name]
+        width = max(
+            int(labels.labels[-1]) + 1 if labels.labels.size else 0
+            for labels in (small_labels, candidate_labels)
+        )
+        tags[name] = vstack(
+            [membership(small_labels, width), membership(candidate_labels, width)[extra]], format="csr",
+        )
+
+    attributes = Attributes(
+        categorical={
+            name: np.concatenate((values, candidate.attributes.categorical[name][extra]))
+            for name, values in small.attributes.categorical.items()
+        },
+        numerical={
+            name: np.concatenate((values, candidate.attributes.numerical[name][extra]))
+            for name, values in small.attributes.numerical.items()
+        },
+        multilabel=tags,
+        size=EXPANDED_SIZE,
+    )
+    provenance = {
+        key: value for key, value in candidate.provenance.items()
+        if key not in {"source_rows", "split", "split_seed", "selection"}
+    }
+    provenance.update({
+        "base_prefix": str(small_path),
+        "base_prefix_vectors": len(small_base),
+        "query_source": "Original query vectors from the recorded source prefix, in their original order",
+        "extension": "Earliest additional candidate base rows after the original source prefix",
+        "candidate_source_rows": candidate.provenance["source_rows"],
+        "candidate_split_seed": candidate.provenance["split_seed"],
+        "added_source_rows": [int(candidate_base[extra_start]), int(candidate_base[extra_stop - 1]) + 1],
+    })
+    return Dataset(
+        name=small.name,
+        vectors=np.concatenate((small.vectors, candidate.vectors[extra])),
+        queries=small.queries,
+        attributes=attributes,
+        provenance=provenance,
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("family", choices=PREFIX_SIZES)
+    parser.add_argument("prefix", type=Path)
+    parser.add_argument("candidate", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+
+    prefix_size = PREFIX_SIZES[args.family]
+    small = load_subset(args.prefix, prefix_size)
+    candidate = load_subset(args.candidate, CANDIDATE_SIZE)
+    expanded = extend(small, args.prefix, candidate)
+    value_errors.verify_study_prefix(small, expanded, args.output)
+    save_dataset(expanded, args.output)
+    print(f"Prepared {EXPANDED_SIZE:,} {expanded.name} vectors and {QUERY_COUNT} queries in {args.output}")
+
+
+if __name__ == "__main__":
+    main()
