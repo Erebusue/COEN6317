@@ -2,16 +2,16 @@
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{08-tail-latency-and-recall-by-selectivity.pdf}
-  \caption{p90 latency, p95 latency, and mean Recall@10 by target filter match
-    rate. Each dataset contains 100,000 indexed vectors in 64 IVF lists. IVF
-    searches probe four lists and retain up to 500 candidates before
+  \caption{Median (p50), p90, and p95 query latency and mean Recall@10 by target
+    filter match rate. Each dataset contains 100,000 indexed vectors in 64 IVF
+    lists. IVF searches probe four lists and retain up to 500 candidates before
     post-filtering. The latency panels share a logarithmic scale. The dashed
     line marks the 90\% overall recall target. Points show results within each
     match-rate group.}
-  \Description{The columns show YFCC10M, LAION-400M, and YouTube-8M. The rows
-    compare p90 latency, p95 latency, and mean recall for exact pre-filtering,
-    IVF post-filtering, global-only routing, and staged routing. The five
-    target match rates range from 0.01 to 50 percent. In the YouTube-8M
+  \Description{The columns show YFCC10M, LAION-400M, and YouTube-8M. From top to
+    bottom, the rows compare p50, p90, and p95 latency and mean recall for exact
+    pre-filtering, IVF post-filtering, global-only routing, and staged routing.
+    The five target match rates range from 0.01 to 50 percent. In the YouTube-8M
     10 percent group, staged has a p95 of 8.47 milliseconds and recall of
     70.67 percent. Global-only has a p95 of 9.19 milliseconds and recall of
     80.83 percent in the same group.}

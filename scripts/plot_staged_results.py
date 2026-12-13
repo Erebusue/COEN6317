@@ -64,25 +64,27 @@ def metric(metrics, dataset, method, target, field):
 
 
 def save_figure(fig, legend_axis, xlabel, output, name, *, target_width=0.9):
-    fig.supxlabel(xlabel, y=0.101, fontsize=9)
+    # Keep space for the axis labels and legend consistent across figure heights.
+    scale = 4 / fig.get_figheight()
+    fig.supxlabel(xlabel, y=0.101 * scale, fontsize=9)
     handles, labels = legend_axis.get_legend_handles_labels()
     handles.append(Line2D([], [], color="#666666", linestyle="--", linewidth=target_width))
     labels.append(f"{RECALL_TARGET:.0%} recall target")
-    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.01), ncol=5,
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.01 * scale), ncol=5,
                frameon=False, fontsize=9)
-    fig.subplots_adjust(left=0.090, right=0.99, bottom=0.21, top=0.94)
+    fig.subplots_adjust(left=0.090, right=0.99, bottom=0.21 * scale, top=1 - 0.06 * scale)
     fig.savefig(output / f"{name}.pdf")
     fig.savefig(output / f"{name}.png", dpi=300)
     plt.close(fig)
 
 
 def plot_by_match_rate(metrics, output):
-    fig, axes = plt.subplots(3, 3, figsize=(7, 4), sharex=True,
+    fields = ("p50_latency_ms", "p90_latency_ms", "p95_latency_ms", "mean_filtered_recall")
+    labels = ("p50 (ms)", "p90 (ms)", "p95 (ms)", "Mean Recall@10")
+    fig, axes = plt.subplots(len(fields), len(DATASETS), figsize=(7, 5), sharex=True,
                              gridspec_kw={"wspace": 0.15, "hspace": 0.22})
-    fields = ("p90_latency_ms", "p95_latency_ms", "mean_filtered_recall")
-    labels = ("p90 (ms)", "p95 (ms)", "Mean Recall@10")
     positions = range(len(TARGETS))
-    latency_axis, recall_axis = axes[0, 0], axes[2, 0]
+    latency_axis, recall_axis = axes[0, 0], axes[-1, 0]
 
     for row, (field, label) in enumerate(zip(fields, labels)):
         axes[row, 0].set_ylabel(label)

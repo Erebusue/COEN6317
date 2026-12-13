@@ -4,7 +4,7 @@ Figures 08 and 09 use the same held-out queries, filters, and ground truth for a
 
 | Figure | What it shows | Files |
 | --- | --- | --- |
-| **08** | p90, p95, and mean Recall@10 for each target filter match rate | [PDF](figures/08-tail-latency-and-recall-by-selectivity.pdf) · [PNG](figures/08-tail-latency-and-recall-by-selectivity.png) · [LaTeX](figures/08-tail-latency-and-recall-by-selectivity.tex) |
+| **08** | p50, p90, p95, and mean Recall@10 for each target filter match rate | [PDF](figures/08-tail-latency-and-recall-by-selectivity.pdf) · [PNG](figures/08-tail-latency-and-recall-by-selectivity.png) · [LaTeX](figures/08-tail-latency-and-recall-by-selectivity.tex) |
 | **09** | Overall mean Recall@10 against p50, p90, and p95 latency | [PDF](figures/09-shared-recall-latency-tradeoff.pdf) · [PNG](figures/09-shared-recall-latency-tradeoff.png) · [LaTeX](figures/09-shared-recall-latency-tradeoff.tex) |
 
 ![Figure 09 comparing recall with median and tail latency on all three datasets](figures/09-shared-recall-latency-tradeoff.png)

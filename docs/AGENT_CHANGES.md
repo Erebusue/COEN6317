@@ -1,5 +1,9 @@
 # Agent change log
 
+## December 12, 2026
+
+Added median (p50) latency as the top row of ACM Figure 08 using the existing per-match-rate measurements. Updated the PDF, PNG, and LaTeX caption. [Figure 08](../results/figures/08-tail-latency-and-recall-by-selectivity.pdf)
+
 ## December 11, 2026
 
 Reduced the submission tree to the staged benchmark, its three baselines, the dataset preparation and reproduction scripts, and ACM Figures 08 and 09. Kept the recorded measurements, run provenance, index build costs, and per-query evidence for the figures. The root README describes installation, a small real-data run, full reproduction, and offline figure generation. [Reproduction instructions](../README.md) · [Recorded results](../results/README.md)
