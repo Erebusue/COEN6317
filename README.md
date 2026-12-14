@@ -1,6 +1,22 @@
 # TechTurtles filtered ANN search
 
-COEN6317 project on using attribute distributions to choose a filtered vector search strategy. The **global-first staged planner** estimates how many vectors match a filter across the database. It checks the nearest IVF lists only when that estimate falls inside a band learned on validation queries.
+Filtered Approximate Nearest Neighbor (ANN) search combines vector similarity search with metadata filtering. The performance of a search query depends not only on the selectivity of its metadata filter but also on how matching records are distributed across the vector space.
+
+This project implements an adaptive execution framework that selects between two search strategies:
+
+Pre-filtering (pre_exact): Applies metadata filters first and performs exact similarity search on the qualifying records.
+
+IVF post-filtering (ivf_post): Performs approximate nearest-neighbor search using an Inverted File (IVF) index and applies metadata filters to the retrieved candidates.
+
+To make this decision, the system maintains global and per-IVF-list attribute statistics to estimate filter selectivity. An adaptive planner uses these estimates to choose an execution strategy through global and staged routing policies.
+
+The objective is to reduce query latency while maintaining a target search recall.
+
+System Architecture
+
+The following figure illustrates the overall system architecture
+
+The project uses attribute distributions to choose a filtered vector search strategy. The **global-first staged planner** estimates how many vectors match a filter across the database. It checks the nearest IVF lists only when that estimate falls inside a band learned on validation queries.
 
 [Results and ACM figures](results/README.md) · [Code walkthrough and system diagrams](docs/README.md)
 
