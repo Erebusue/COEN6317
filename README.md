@@ -14,8 +14,9 @@ The objective is to reduce query latency while maintaining a target search recal
 
 System Architecture
 
-The following figure illustrates the overall system architecture
-docs/figures/system_architecture.png
+The following figure illustrates the overall system architecture.
+
+![System Architecture](docs/figures/system_architecture.png)
 
 The project uses attribute distributions to choose a filtered vector search strategy. The **global-first staged planner** estimates how many vectors match a filter across the database. It checks the nearest IVF lists only when that estimate falls inside a band learned on validation queries.
 
